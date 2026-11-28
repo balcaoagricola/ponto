@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ponto-balcao-agricola-v11.1';
+const CACHE_NAME = 'ponto-balcao-agricola-v11.2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

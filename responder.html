@@ -56,12 +56,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 12px;
     }
     .brand-logo {
-      max-height: 36px;
+      max-height: 48px;
+      width: auto;
+      max-width: 65%;
       object-fit: contain;
+      image-rendering: -webkit-optimize-contrast;
+      filter: contrast(1.08) saturate(1.12);
       mix-blend-mode: multiply;
     }
     .tag {
@@ -208,7 +213,7 @@
     <div class="top-bar"></div>
     <div class="head">
       <div class="brand-row">
-        <img src="https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG" onerror="this.src='./icon.svg'" class="brand-logo" alt="Balcão Agrícola">
+        <img src="https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG=w1200" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG';}else{this.src='./icon.svg';}" class="brand-logo" alt="Balcão Agrícola" decoding="async" fetchpriority="high">
         <div id="badgeAcao" class="tag encerrado">Pedido</div>
       </div>
       <h1 id="tituloPagina">A verificar pedido...</h1>
