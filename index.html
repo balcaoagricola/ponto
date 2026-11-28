@@ -733,6 +733,99 @@
       line-height: 1.45;
       word-break: break-word;
     }
+    .sabado-turno-box {
+      margin: -4px 0 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      color: #92400e;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .sabado-turno-box label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #92400e;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sabado-turno-box input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      accent-color: #d97706;
+      cursor: pointer;
+    }
+    .remunerada-admin-box {
+      margin: -4px 0 14px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .remunerada-admin-box > label {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #065f46;
+      cursor: pointer;
+      user-select: none;
+    }
+    .remunerada-admin-box input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      accent-color: #059669;
+      cursor: pointer;
+    }
+    .remunerada-subfields {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #6ee7b7;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .remunerada-subfields label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #047857;
+    }
+    .remunerada-subfields .form-control {
+      font-size: 0.84rem;
+      padding: 9px 11px;
+      background: #ffffff;
+    }
+    .remunerada-hint {
+      font-size: 0.71rem;
+      font-weight: 500;
+      color: #047857;
+      line-height: 1.35;
+      margin-top: 2px;
+    }
     .live-alert-stack {
       position: fixed;
       top: max(12px, env(safe-area-inset-top));
@@ -1549,11 +1642,17 @@
       </div>
       <div class="form-group">
         <label for="dataFaltaFuncInicio">Data Início <span class="campo-obrigatorio">*</span></label>
-        <input type="date" id="dataFaltaFuncInicio" class="form-control" onchange="sincronizarDataFim_('dataFaltaFuncInicio','dataFaltaFuncFim'); atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido');">
+        <input type="date" id="dataFaltaFuncInicio" class="form-control" onchange="sincronizarDataFim_('dataFaltaFuncInicio','dataFaltaFuncFim'); atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido','wrapSabadoPedido','chkSabadoPedido',false);">
       </div>
       <div class="form-group">
         <label for="dataFaltaFuncFim">Data Fim <span class="campo-obrigatorio">*</span></label>
-        <input type="date" id="dataFaltaFuncFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido');">
+        <input type="date" id="dataFaltaFuncFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido','wrapSabadoPedido','chkSabadoPedido',false);">
+      </div>
+      <div id="wrapSabadoPedido" class="sabado-turno-box" style="display:none;">
+        <label for="chkSabadoPedido">
+          <input type="checkbox" id="chkSabadoPedido" onchange="atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido','wrapSabadoPedido','chkSabadoPedido',true);">
+          <span>Incluir sábado(s) neste registo <span style="font-weight:500; opacity:.88;">(marque apenas se trabalhava ao sábado neste turno)</span></span>
+        </label>
       </div>
       <div id="previewDiasPedido" class="dias-uteis-preview" style="display:none;"></div>
       <button type="button" class="btn btn-primary" onclick="submeterFaltaFuncionario()">Enviar Pedido</button>
@@ -1669,7 +1768,7 @@
         <h3>Lançar Registo Manual</h3>
         <div class="form-group"><label for="nomeFuncionarioFolga">Colaborador</label><select id="nomeFuncionarioFolga" class="form-control"></select></div>
         <div class="form-group"><label for="tipoAusencia">Motivo</label>
-          <select id="tipoAusencia" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');">
+          <select id="tipoAusencia" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',false);">
             <option value="" disabled selected>Selecione</option>
             <option value="🏖️ Férias">🏖️ Férias</option>
             <option value="🩺 Baixa Médica">🩺 Baixa Médica</option>
@@ -1677,8 +1776,49 @@
             <option value="⚠️ Falta Injustificada">⚠️ Falta Injustificada</option>
           </select>
         </div>
-        <div class="form-group"><label for="dataFolgaInicio">Data Início</label><input type="date" id="dataFolgaInicio" class="form-control" onchange="sincronizarDataFim_('dataFolgaInicio','dataFolgaFim'); atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');"></div>
-        <div class="form-group"><label for="dataFolgaFim">Data Fim</label><input type="date" id="dataFolgaFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');"></div>
+        <div class="form-group"><label for="dataFolgaInicio">Data Início</label><input type="date" id="dataFolgaInicio" class="form-control" onchange="sincronizarDataFim_('dataFolgaInicio','dataFolgaFim'); atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',false);"></div>
+        <div class="form-group"><label for="dataFolgaFim">Data Fim</label><input type="date" id="dataFolgaFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',false);"></div>
+        <div id="wrapSabadoAdmin" class="sabado-turno-box" style="display:none;">
+          <label for="chkSabadoAdmin">
+            <input type="checkbox" id="chkSabadoAdmin" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',true);">
+            <span>Incluir sábado(s) neste registo <span style="font-weight:500; opacity:.88;">(marque apenas se trabalhava ao sábado neste turno)</span></span>
+          </label>
+        </div>
+        <div id="wrapRemuneradaAdmin" class="remunerada-admin-box" style="display:none;">
+          <label for="chkRemuneradaAdmin">
+            <input type="checkbox" id="chkRemuneradaAdmin" onchange="aoMudarRemuneradaAdmin_()">
+            <span>💶 Contabilizar para a jornada semanal (40h) <span style="font-weight:500; opacity:.9;">— Falta Justificada Remunerada (Art. 255.º CT)</span></span>
+          </label>
+          <div id="subRemuneradaAdmin" class="remunerada-subfields" style="display:none;">
+            <div>
+              <label for="motivoLegalAdmin">Motivo legal remunerado</label>
+              <select id="motivoLegalAdmin" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',true);">
+                <option value="Casamento">Casamento (até 15 dias)</option>
+                <option value="Falecimento de familiar">Falecimento de familiar</option>
+                <option value="Provas escolares">Provas escolares</option>
+                <option value="Luto gestacional">Luto gestacional</option>
+                <option value="Endometriose / Adenomiose">Endometriose / Adenomiose (até 3 dias/mês)</option>
+                <option value="Motivo legal remunerado">Outro motivo legal remunerado (Art. 255.º CT)</option>
+              </select>
+            </div>
+            <div>
+              <label for="regimeHorasAdmin">Horas a contabilizar na jornada (40h/sem)</label>
+              <select id="regimeHorasAdmin" class="form-control" onchange="aoMudarRegimeHorasAdmin_()">
+                <option value="08:00">Turno Seg–Sex · 08:00/dia (40h/sem)</option>
+                <option value="07:00_05:00">Turno Seg–Sáb · 07:00 Seg–Sex + 05:00 Sáb (40h/sem)</option>
+                <option value="07:00">Fixo · 07:00/dia</option>
+                <option value="05:00">Sábado · 05:00/dia</option>
+                <option value="04:00">Meio dia · 04:00/dia</option>
+                <option value="custom">Personalizado (ex.: provas escolares)</option>
+              </select>
+            </div>
+            <div id="wrapHoraCustomAdmin" style="display:none;">
+              <label for="horaCustomAdmin">Horas por dia (HH:MM)</label>
+              <input type="time" id="horaCustomAdmin" class="form-control" value="02:00" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',true);">
+            </div>
+            <div class="remunerada-hint">Por defeito, faltas justificadas/injustificadas e baixas não contam para as 40h. Só entram na soma semanal quando marcadas aqui pela gerência.</div>
+          </div>
+        </div>
         <div id="previewDiasAdmin" class="dias-uteis-preview" style="display:none;"></div>
         <button type="button" class="btn btn-primary" onclick="submeterAusenciaAdministrativa()">Confirmar</button>
       </div>
@@ -2208,6 +2348,7 @@ async function sincronizarPedidosOffline() {
           dataFim: item.dataFim,
           obs: obsFinal,
           fileId: fileIdFinal,
+          incluirSabado: item.incluirSabado ? 'true' : 'false',
           lat: item.lat || 0,
           lon: item.lon || 0,
           disp: item.disp || 'Desconhecido'
@@ -3582,8 +3723,42 @@ function obterNomeFeriadoJs_(dt) {
   return '';
 }
 
-function atualizarPreviewDiasAusencia_(idTipo, idIni, idFim, idBox) {
+function _parseHHMMMinJs_(hhmm) {
+  var m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return 480;
+  var h = parseInt(m[1], 10), mn = parseInt(m[2], 10);
+  if (isNaN(h) || isNaN(mn) || h < 0 || h > 16 || mn < 0 || mn > 59 || (h === 0 && mn === 0)) return 480;
+  return h * 60 + mn;
+}
+
+function _formatMinJs_(totalMin) {
+  var h = Math.floor(totalMin / 60);
+  var mn = Math.round(totalMin % 60);
+  return String(h).padStart(2, '0') + ':' + String(mn).padStart(2, '0');
+}
+
+function aoMudarRemuneradaAdmin_() {
+  var chk = document.getElementById('chkRemuneradaAdmin');
+  var sub = document.getElementById('subRemuneradaAdmin');
+  if (sub) sub.style.display = (chk && chk.checked) ? 'flex' : 'none';
+  atualizarPreviewDiasAusencia_('tipoAusencia', 'dataFolgaInicio', 'dataFolgaFim', 'previewDiasAdmin', 'wrapSabadoAdmin', 'chkSabadoAdmin', true);
+}
+
+function aoMudarRegimeHorasAdmin_() {
+  var sel = document.getElementById('regimeHorasAdmin');
+  var wrapC = document.getElementById('wrapHoraCustomAdmin');
+  if (wrapC) wrapC.style.display = (sel && sel.value === 'custom') ? 'block' : 'none';
+  atualizarPreviewDiasAusencia_('tipoAusencia', 'dataFolgaInicio', 'dataFolgaFim', 'previewDiasAdmin', 'wrapSabadoAdmin', 'chkSabadoAdmin', true);
+}
+
+function atualizarPreviewDiasAusencia_(idTipo, idIni, idFim, idBox, idWrapSab, idChkSab, origemCheckbox) {
   var box = document.getElementById(idBox);
+  var wrapSab = idWrapSab ? document.getElementById(idWrapSab) : null;
+  var chkSab = idChkSab ? document.getElementById(idChkSab) : null;
+  var ehAdminForm = (idBox === 'previewDiasAdmin');
+  var wrapRem = ehAdminForm ? document.getElementById('wrapRemuneradaAdmin') : null;
+  var chkRem = ehAdminForm ? document.getElementById('chkRemuneradaAdmin') : null;
+  var subRem = ehAdminForm ? document.getElementById('subRemuneradaAdmin') : null;
   if (!box) return;
   var elT = document.getElementById(idTipo);
   var el1 = document.getElementById(idIni);
@@ -3591,27 +3766,110 @@ function atualizarPreviewDiasAusencia_(idTipo, idIni, idFim, idBox) {
   var tipo = elT ? String(elT.value || '') : '';
   var v1 = el1 ? String(el1.value || '') : '';
   var v2 = el2 ? String(el2.value || '') : '';
-  if (!v1 || !v2 || v2 < v1) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var ehFaltaJust = /justificada/i.test(tipo) && !/injustificada/i.test(tipo);
 
-  var d1 = new Date(v1 + 'T12:00:00');
-  var d2 = new Date(v2 + 'T12:00:00');
-  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) { box.style.display = 'none'; return; }
-
-  var ehFerias = /f[eé]rias|🏖/i.test(tipo);
-  var cal = 0, uteis = 0, feriados = [];
-  for (var dt = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate(), 12, 0, 0); dt <= d2; dt.setDate(dt.getDate() + 1)) {
-    cal++;
-    var fN = obterNomeFeriadoJs_(dt);
-    if (fN) {
-      feriados.push(String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + ' ' + fN);
-    } else if (dt.getDay() !== 0 && dt.getDay() !== 6) {
-      uteis++;
+  if (wrapRem && chkRem) {
+    if (ehFaltaJust) {
+      wrapRem.style.display = 'block';
+    } else {
+      wrapRem.style.display = 'none';
+      chkRem.checked = false;
+      if (subRem) subRem.style.display = 'none';
     }
   }
 
+  if (!v1 || !v2 || v2 < v1) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    if (wrapSab) wrapSab.style.display = 'none';
+    if (chkSab) chkSab.checked = false;
+    return;
+  }
+
+  var d1 = new Date(v1 + 'T12:00:00');
+  var d2 = new Date(v2 + 'T12:00:00');
+  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) {
+    box.style.display = 'none';
+    if (wrapSab) wrapSab.style.display = 'none';
+    return;
+  }
+
+  var ehFerias = /f[eé]rias|🏖/i.test(tipo);
+  var ehBaixa = /baixa|🩺/i.test(tipo);
+  var ehFalta = /falta/i.test(tipo);
+  var cal = 0, uteis = 0, diasBaixa = 0, sabados = 0, feriados = [];
+  for (var dt = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate(), 12, 0, 0); dt <= d2; dt.setDate(dt.getDate() + 1)) {
+    cal++;
+    var fN = obterNomeFeriadoJs_(dt);
+    var dow = dt.getDay();
+    if (fN) {
+      feriados.push(String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + ' ' + fN);
+    } else {
+      if (dow !== 0) diasBaixa++;
+      if (dow === 6) sabados++;
+      if (dow !== 0 && dow !== 6) uteis++;
+    }
+  }
+
+  var incluirSabado = false;
+  if (wrapSab && chkSab) {
+    if ((ehFalta || ehBaixa) && sabados > 0) {
+      var estavaOculto = (wrapSab.style.display === 'none');
+      wrapSab.style.display = 'block';
+      if (!origemCheckbox) {
+        if (cal === 1 && sabados === 1) {
+          chkSab.checked = true;
+        } else if (estavaOculto) {
+          chkSab.checked = false;
+        }
+      }
+      incluirSabado = !!chkSab.checked;
+    } else {
+      wrapSab.style.display = 'none';
+      chkSab.checked = false;
+      incluirSabado = false;
+    }
+  }
+
+  var extraFer = feriados.length ? ('<br>🇵🇹 Feriado(s) no período (não contam): <b>' + esc(feriados.join(' · ')) + '</b>') : '';
   if (ehFerias) {
-    var extraFer = feriados.length ? ('<br>🇵🇹 Feriado(s) no período (não descontam): <b>' + esc(feriados.join(' · ')) + '</b>') : '';
-    box.innerHTML = '🏖️ Estimativa: <b>' + uteis + ' dia(s) útil(eis)</b> de férias <span style="opacity:.8;">(' + cal + ' dia(s) de calendário — fins de semana e feriados da filial não descontam)</span>' + extraFer;
+    box.innerHTML = '🏖️ Férias: <b>' + uteis + ' dia(s) útil(eis)</b> <span style="opacity:.85;">(sábados, domingos e feriados nunca contam)</span>' + extraFer;
+  } else if (ehBaixa) {
+    var diasBaixaEfet = incluirSabado ? diasBaixa : uteis;
+    var notaBaixa = incluirSabado
+      ? 'Seg–Sáb · inclui sábado(s) deste turno; domingos e feriados não contam · 00:00 na jornada 40h'
+      : 'Seg–Sex · sábados, domingos e feriados não contam · 00:00 na jornada 40h';
+    box.innerHTML = '🩺 Baixa Médica: <b>' + diasBaixaEfet + ' dia(s)</b> <span style="opacity:.85;">(' + notaBaixa + ')</span>' + extraFer;
+  } else if (ehFalta) {
+    var ehFaltaInjust = /injustificada/i.test(tipo);
+    var diasFalta = incluirSabado ? diasBaixa : uteis;
+    var notaFalta = incluirSabado
+      ? 'Seg–Sáb · inclui sábado(s) deste turno; domingos e feriados não contam'
+      : 'Seg–Sex · sábados, domingos e feriados não contam';
+    var linha40h = '';
+    if (ehFaltaInjust) {
+      linha40h = '<br>⏱️ Jornada 40h: <b>00:00</b> <span style="opacity:.88;">(nunca contabiliza para as 40h semanais · perda de retribuição, Art. 256.º CT)</span>';
+    } else if (ehAdminForm && ehFaltaJust && chkRem && chkRem.checked) {
+      var selReg = document.getElementById('regimeHorasAdmin');
+      var regVal = selReg ? selReg.value : '08:00';
+      var custEl = document.getElementById('horaCustomAdmin');
+      var regEfetivo = (regVal === 'custom') ? ((custEl && custEl.value) ? custEl.value : '02:00') : regVal;
+      var minTot = 0;
+      if (regEfetivo === '07:00_05:00') {
+        minTot = (uteis * 420) + (incluirSabado ? (sabados * 300) : 0);
+      } else {
+        minTot = diasFalta * _parseHHMMMinJs_(regEfetivo);
+      }
+      var selMot = document.getElementById('motivoLegalAdmin');
+      var motTxt = selMot ? selMot.value : '';
+      linha40h = '<br>💶 Jornada 40h: <b>+' + _formatMinJs_(minTot) + ' contabilizado(s)</b>' + (motTxt ? (' <span style="opacity:.88;">(' + esc(motTxt) + ')</span>') : '');
+    } else if (ehAdminForm) {
+      linha40h = '<br>⏱️ Jornada 40h: <b>00:00</b> <span style="opacity:.85;">(não contabiliza para as 40h semanais)</span>';
+    } else {
+      linha40h = '<br>⏱️ Jornada 40h: <span style="opacity:.88;">não contabiliza para as 40h semanais, salvo validação de justificação remunerada pela gerência (Art. 255.º CT)</span>';
+    }
+    var tituloFalta = ehFaltaInjust ? '⚠️ Falta Injustificada' : '📄 Falta Justificada';
+    box.innerHTML = tituloFalta + ': <b>' + diasFalta + ' dia(s)</b> <span style="opacity:.85;">(' + notaFalta + ')</span>' + linha40h + extraFer;
   } else {
     box.innerHTML = '📅 Período selecionado: <b>' + cal + (cal === 1 ? ' dia' : ' dias') + '</b>';
   }
@@ -3626,7 +3884,7 @@ function aoMudarMotivo() {
     if (tipo && tipo.indexOf('Outro Assunto') !== -1) { marker.style.display = 'inline'; obsField.placeholder = 'Descreva o assunto (obrigatório)...'; }
     else { marker.style.display = 'none'; obsField.placeholder = 'Detalhes (opcional)...'; }
   }
-  atualizarPreviewDiasAusencia_('tipoFaltaFunc', 'dataFaltaFuncInicio', 'dataFaltaFuncFim', 'previewDiasPedido');
+  atualizarPreviewDiasAusencia_('tipoFaltaFunc', 'dataFaltaFuncInicio', 'dataFaltaFuncFim', 'previewDiasPedido', 'wrapSabadoPedido', 'chkSabadoPedido', false);
 }
 function handleFileSelect(ev) {
   var files = ev.target.files;
@@ -3770,6 +4028,8 @@ async function submeterFaltaFuncionario() {
   var dIni = document.getElementById('dataFaltaFuncInicio').value;
   var dFim = document.getElementById('dataFaltaFuncFim').value;
   var obs = document.getElementById('obsFuncFalta').value;
+  var chkSabPedEl = document.getElementById('chkSabadoPedido');
+  var incluirSabadoPed = !!(chkSabPedEl && chkSabPedEl.checked && /falta|baixa|🩺/i.test(tipo));
 
   if (!nome || !pin || !email || !tipo || !dIni || !dFim) { mostrarPopup({ titulo:"Campos em Falta", mensagem:"Preencha todos os campos obrigatórios.", tipo:"erro" }); return; }
   if (dFim < dIni) { mostrarPopup({ titulo:"Datas Inválidas", mensagem:"A <b>Data Fim</b> não pode ser anterior à <b>Data Início</b>.", tipo:"erro" }); return; }
@@ -3836,6 +4096,7 @@ async function submeterFaltaFuncionario() {
       dataFim: dFim,
       obs: obsFinal,
       fileId: fileId,
+      incluirSabado: incluirSabadoPed,
       anexosPendentes: anexosParaDepois,
       lat: lat,
       lon: lon,
@@ -3866,6 +4127,7 @@ async function submeterFaltaFuncionario() {
     idUnico: idUnicoPed,
     nome: nome, pin: pin, email: email, tipo: tipo,
     dataIni: dIni, dataFim: dFim, obs: obsFinal, fileId: fileId,
+    incluirSabado: incluirSabadoPed ? 'true' : 'false',
     lat: lat, lon: lon, coordsFallback: coordsFallbackPed, disp: disp
   }, function(r) {
     if (r && r.ok) {
@@ -3875,6 +4137,10 @@ async function submeterFaltaFuncionario() {
       document.getElementById('obsFuncFalta').value = '';
       var pvPed = document.getElementById('previewDiasPedido');
       if (pvPed) { pvPed.style.display = 'none'; pvPed.innerHTML = ''; }
+      var wrSabPed = document.getElementById('wrapSabadoPedido');
+      if (wrSabPed) wrSabPed.style.display = 'none';
+      var ckSabPed = document.getElementById('chkSabadoPedido');
+      if (ckSabPed) ckSabPed.checked = false;
       setTimeout(voltarAoEcraPrincipal, 2500);
     } else {
       mostrarPopup({ titulo:"Erro", mensagem:esc((r && r.erro) || "Erro"), tipo:"erro" });
@@ -4385,16 +4651,29 @@ function esc(s) {
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+function _parseDataPedidoJs_(s) {
+  var m = String(s || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), 12, 0, 0);
+  var m2 = String(s || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m2) return new Date(parseInt(m2[1], 10), parseInt(m2[2], 10) - 1, parseInt(m2[3], 10), 12, 0, 0);
+  return null;
+}
+
+function _periodoTemSabadoNaoFeriado_(dIniStr, dFimStr) {
+  try {
+    var a = _parseDataPedidoJs_(dIniStr), b = _parseDataPedidoJs_(dFimStr);
+    if (!a || !b || b < a) return false;
+    var guard = 0;
+    for (var dt = new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0, 0); dt <= b && guard < 400; dt.setDate(dt.getDate() + 1), guard++) {
+      if (dt.getDay() === 6 && !obterNomeFeriadoJs_(dt)) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 function calcularDiasPedido_(dIniStr, dFimStr) {
   try {
-    function parsePt(s) {
-      var m = String(s || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-      if (m) return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), 12, 0, 0);
-      var m2 = String(s || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m2) return new Date(parseInt(m2[1], 10), parseInt(m2[2], 10) - 1, parseInt(m2[3], 10), 12, 0, 0);
-      return null;
-    }
-    var a = parsePt(dIniStr), b = parsePt(dFimStr);
+    var a = _parseDataPedidoJs_(dIniStr), b = _parseDataPedidoJs_(dFimStr);
     if (!a || !b) return '';
     var diff = Math.round((b.getTime() - a.getTime()) / 86400000) + 1;
     if (diff < 1 || diff > 366) return '';
@@ -4462,6 +4741,9 @@ function renderPedidos() {
     var durTxt = calcularDiasPedido_(x.dataIni, x.dataFim);
 
     var metaRows = '';
+    if (/falta|baixa|🩺/i.test(tp) && _periodoTemSabadoNaoFeriado_(x.dataIni, x.dataFim)) {
+      metaRows += '<div class="pedido-meta-row"><span class="meta-ico">🗓️</span><span class="meta-txt">' + (x.incluirSabado ? 'Turno c/ sábado (inclui sábado)' : 'Turno Seg–Sex (exclui sábado)') + '</span></div>';
+    }
     if (x.dispIP && x.dispIP !== '—' && x.dispIP !== '') metaRows += '<div class="pedido-meta-row"><span class="meta-ico">📱</span><span class="meta-txt">' + esc(x.dispIP) + '</span></div>';
     if (x.coords && x.coords !== '—' && x.coords !== '') {
       var mCoord = String(x.coords).match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
@@ -4623,6 +4905,51 @@ function responderPedido(id, decisao) {
   var titulo = decisao === 'aprovar' ? 'Aprovar Pedido' : 'Recusar Pedido';
   var ov = document.getElementById('toastOverlay');
 
+  var pedObj = null;
+  for (var pi = 0; pi < _pedidosCache.length; pi++) {
+    if (String(_pedidosCache[pi].id || '') === String(id)) { pedObj = _pedidosCache[pi]; break; }
+  }
+  var mostrarOpcaoSabado = (decisao === 'aprovar' && pedObj && /falta|baixa|🩺/i.test(pedObj.tipo || '') && _periodoTemSabadoNaoFeriado_(pedObj.dataIni, pedObj.dataFim));
+  var mostrarOpcaoRemunerada = (decisao === 'aprovar' && pedObj && /justificada/i.test(pedObj.tipo || '') && !/injustificada/i.test(pedObj.tipo || ''));
+  var blocoSabadoHtml = mostrarOpcaoSabado
+    ? ('<div class="sabado-turno-box" style="margin:0 0 12px; text-align:left;">' +
+         '<label for="chkSabadoAprovar">' +
+           '<input type="checkbox" id="chkSabadoAprovar"' + (pedObj.incluirSabado ? ' checked' : '') + '>' +
+           '<span>Incluir sábado(s) neste registo <span style="font-weight:500; opacity:.88;">(conforme o turno da semana)</span></span>' +
+         '</label>' +
+       '</div>')
+    : '';
+  var blocoRemuneradaHtml = mostrarOpcaoRemunerada
+    ? ('<div class="remunerada-admin-box" style="margin:0 0 12px; text-align:left;">' +
+         '<label for="chkRemuneradaAprovar">' +
+           '<input type="checkbox" id="chkRemuneradaAprovar" onchange="var s=document.getElementById(\'subRemuneradaAprovar\'); if(s) s.style.display=this.checked?\'flex\':\'none\';">' +
+           '<span>💶 Contabilizar para as 40h semanais <span style="font-weight:500; opacity:.9;">(Falta Justificada Remunerada · Art. 255.º CT)</span></span>' +
+         '</label>' +
+         '<div id="subRemuneradaAprovar" class="remunerada-subfields" style="display:none;">' +
+           '<div><label for="motivoLegalAprovar">Motivo legal</label>' +
+             '<select id="motivoLegalAprovar" class="form-control">' +
+               '<option value="Casamento">Casamento (até 15 dias)</option>' +
+               '<option value="Falecimento de familiar">Falecimento de familiar</option>' +
+               '<option value="Provas escolares">Provas escolares</option>' +
+               '<option value="Luto gestacional">Luto gestacional</option>' +
+               '<option value="Endometriose / Adenomiose">Endometriose / Adenomiose (até 3 dias/mês)</option>' +
+               '<option value="Motivo legal remunerado">Outro motivo legal remunerado (Art. 255.º CT)</option>' +
+             '</select></div>' +
+           '<div><label for="regimeHorasAprovar">Horas a creditar (40h/sem)</label>' +
+             '<select id="regimeHorasAprovar" class="form-control" onchange="var w=document.getElementById(\'wrapHoraCustomAprovar\'); if(w) w.style.display=(this.value===\'custom\')?\'block\':\'none\';">' +
+               '<option value="08:00">Turno Seg–Sex · 08:00/dia</option>' +
+               '<option value="07:00_05:00">Turno Seg–Sáb · 07:00 Seg–Sex + 05:00 Sáb</option>' +
+               '<option value="07:00">Fixo · 07:00/dia</option>' +
+               '<option value="05:00">Sábado · 05:00/dia</option>' +
+               '<option value="04:00">Meio dia · 04:00/dia</option>' +
+               '<option value="custom">Personalizado (HH:MM)</option>' +
+             '</select></div>' +
+           '<div id="wrapHoraCustomAprovar" style="display:none;"><label for="horaCustomAprovar">Horas por dia</label>' +
+             '<input type="time" id="horaCustomAprovar" class="form-control" value="02:00"></div>' +
+         '</div>' +
+       '</div>')
+    : '';
+
   var ic = document.getElementById('toastIcon');
   if (ic) { ic.className = 'toast-icon'; ic.innerText = decisao === 'aprovar' ? '✅' : '❌'; }
   document.getElementById('toastTitle').innerText = titulo;
@@ -4630,6 +4957,8 @@ function responderPedido(id, decisao) {
     '<p style="margin-bottom:14px; color:var(--text-muted); font-size:0.9rem;">' +
       (decisao === 'aprovar' ? 'Confirma a aprovação? As ausências aplicáveis serão lançadas automaticamente na folha do colaborador.' : 'Confirma a recusa? O colaborador será notificado por email.') +
     '</p>' +
+    blocoSabadoHtml +
+    blocoRemuneradaHtml +
     '<div style="text-align:left;">' +
       '<label for="inputComentarioPopup" style="display:block; margin-bottom:6px; font-weight:700; font-size:0.72rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase;">Comentário (opcional)</label>' +
       '<textarea id="inputComentarioPopup" class="form-control" rows="3" placeholder="Escreva um comentário…"></textarea>' +
@@ -4653,12 +4982,32 @@ function responderPedido(id, decisao) {
   btnConfirmar.addEventListener('click', function() {
     var txt = document.getElementById('inputComentarioPopup');
     var comentario = txt ? txt.value : '';
+    var chkSabApr = document.getElementById('chkSabadoAprovar');
+    var payloadResp = { action: 'responderPedido', id: id, decisao: decisao, comentario: comentario };
+    if (mostrarOpcaoSabado && chkSabApr) {
+      payloadResp.incluirSabado = chkSabApr.checked ? 'true' : 'false';
+    }
+    var chkRemApr = document.getElementById('chkRemuneradaAprovar');
+    if (mostrarOpcaoRemunerada && chkRemApr && chkRemApr.checked) {
+      var motApr = document.getElementById('motivoLegalAprovar');
+      var regApr = document.getElementById('regimeHorasAprovar');
+      var custApr = document.getElementById('horaCustomAprovar');
+      var regFinalApr = (regApr && regApr.value === 'custom')
+        ? ((custApr && custApr.value) ? custApr.value : '02:00')
+        : (regApr ? regApr.value : '08:00');
+      payloadResp.contabilizarHoras = 'true';
+      payloadResp.regimeHoras = regFinalApr;
+      payloadResp.motivoLegal = motApr ? motApr.value : '';
+    }
     mostrarPopup({ titulo:'A Processar', mensagem:'A atualizar…', tipo:'processando' });
-    chamarAPIJsonp(adminParams({ action: 'responderPedido', id: id, decisao: decisao, comentario: comentario }), function(r) {
+    chamarAPIJsonp(adminParams(payloadResp), function(r) {
       if (r && r.ok) {
         var extraMsg = 'Decisão registada e notificação enviada ao colaborador.';
         if (decisao === 'aprovar' && r.diasLancados > 0) {
           extraMsg += '<br><br>🗓️ <b>' + r.diasLancados + ' dia(s)</b> lançado(s) automaticamente na folha de ponto.';
+        }
+        if (r.resumoRemunerada) {
+          extraMsg += '<br><br>💶 <b>' + esc(r.resumoRemunerada) + '</b>.';
         }
         if (r.detalheIgnorados) {
           extraMsg += '<br><br>ℹ️ Não descontados: <b>' + esc(r.detalheIgnorados) + '</b>.';
@@ -4680,7 +5029,8 @@ function responderPedido(id, decisao) {
   setTimeout(function(){ var el = document.getElementById('inputComentarioPopup'); if (el) el.focus(); }, 150);
 }
 
-function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita) {
+function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita, incluirSabado, opcoesRem) {
+  var rem = opcoesRem || {};
   mostrarPopup({ titulo:'A Processar', mensagem:'A lançar...', tipo:'processando' });
   chamarAPIJsonp(adminParams({
     action:'lancarAusenciaAdmin',
@@ -4688,10 +5038,17 @@ function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita) {
     tipo:t,
     dataInicio:d1,
     dataFim:d2,
+    incluirSabado: incluirSabado ? 'true' : 'false',
+    contabilizarHoras: rem.contabilizarHoras ? 'true' : 'false',
+    regimeHoras: rem.regimeHoras || '08:00',
+    motivoLegal: rem.motivoLegal || '',
     forcarSobrescrita: forcarSobrescrita ? 'true' : 'false'
   }), function(r) {
     if (r && r.ok) {
       var msgLanc = 'Registo lançado com sucesso: <b>' + r.count + ' dia(s)</b> na folha de ponto.';
+      if (r.resumoRemunerada) {
+        msgLanc += '<br><br>💶 <b>' + esc(r.resumoRemunerada) + '</b>.';
+      }
       if (r.detalheIgnorados) {
         msgLanc += '<br><br>ℹ️ Não descontados: <b>' + esc(r.detalheIgnorados) + '</b>.';
       }
@@ -4706,7 +5063,7 @@ function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita) {
           { texto: 'Cancelar', classe: 'toast-btn-secondary', acao: fecharToast },
           { texto: 'Substituir', classe: 'toast-btn-primary', acao: function() {
             fecharToast();
-            _executarLancamentoAusencia_(n, t, d1, d2, true);
+            _executarLancamentoAusencia_(n, t, d1, d2, true, incluirSabado, rem);
           }}
         ]
       });
@@ -4721,9 +5078,27 @@ function submeterAusenciaAdministrativa() {
   var t = document.getElementById('tipoAusencia').value;
   var d1 = document.getElementById('dataFolgaInicio').value;
   var d2 = document.getElementById('dataFolgaFim').value;
+  var chkSabAdm = document.getElementById('chkSabadoAdmin');
+  var incluirSabAdm = !!(chkSabAdm && chkSabAdm.checked && /falta|baixa|🩺/i.test(t));
+  var ehFaltaJustAdm = /justificada/i.test(t) && !/injustificada/i.test(t);
+  var chkRemAdm = document.getElementById('chkRemuneradaAdmin');
+  var opcoesRem = { contabilizarHoras: false, regimeHoras: '08:00', motivoLegal: '' };
+  if (ehFaltaJustAdm && chkRemAdm && chkRemAdm.checked) {
+    var selMotAdm = document.getElementById('motivoLegalAdmin');
+    var selRegAdm = document.getElementById('regimeHorasAdmin');
+    var custAdm = document.getElementById('horaCustomAdmin');
+    var regFinalAdm = (selRegAdm && selRegAdm.value === 'custom')
+      ? ((custAdm && custAdm.value) ? custAdm.value : '02:00')
+      : (selRegAdm ? selRegAdm.value : '08:00');
+    opcoesRem = {
+      contabilizarHoras: true,
+      regimeHoras: regFinalAdm,
+      motivoLegal: selMotAdm ? selMotAdm.value : ''
+    };
+  }
   if (!n || !t || !d1 || !d2) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha tudo.', tipo:'erro' }); return; }
   if (d2 < d1) { mostrarPopup({ titulo:'Datas Inválidas', mensagem:'A Data Fim não pode ser anterior à Data Início.', tipo:'erro' }); return; }
-  _executarLancamentoAusencia_(n, t, d1, d2, false);
+  _executarLancamentoAusencia_(n, t, d1, d2, false, incluirSabAdm, opcoesRem);
 }
 
 function aoMudarModoCorrigir() {
