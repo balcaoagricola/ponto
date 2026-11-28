@@ -470,20 +470,26 @@
       verificarEstadoPedidoServidor();
     })();
 
-    function chamarJsonp(params, cb) {
+    function chamarJsonp(params, cb, tentativa) {
+      var tent = tentativa || 0;
       var cbName = 'cb_gh_' + Math.random().toString(36).substring(2, 10);
       var s = document.createElement('script');
-      var timer = setTimeout(function() {
-        delete window[cbName];
-        if (s.parentNode) s.remove();
-        if (cb) cb({ ok: false, erro: 'Sem resposta do servidor.' });
-      }, 30000);
-      window[cbName] = function(data) {
+      var done = false;
+      function finalizar(data) {
+        if (done) return;
+        done = true;
         clearTimeout(timer);
         delete window[cbName];
         if (s.parentNode) s.remove();
+        var transitorio = data && !data.ok && /servidor ocupado|sem resposta|erro de ligação/i.test(String(data.erro || ''));
+        if (transitorio && tent < 2) {
+          setTimeout(function() { chamarJsonp(params, cb, tent + 1); }, 500 + tent * 600);
+          return;
+        }
         if (cb) cb(data);
-      };
+      }
+      var timer = setTimeout(function() { finalizar({ ok: false, erro: 'Sem resposta do servidor.' }); }, 30000);
+      window[cbName] = function(data) { finalizar(data); };
       var url = APP_SCRIPT_URL + '?';
       for (var k in params) {
         if (Object.prototype.hasOwnProperty.call(params, k)) {
@@ -493,12 +499,7 @@
       url += '_nocache=' + encodeURIComponent(Date.now() + '_' + Math.random().toString(36).substring(2, 7)) + '&';
       url += 'callback=' + cbName;
       s.src = url;
-      s.onerror = function() {
-        clearTimeout(timer);
-        delete window[cbName];
-        if (s.parentNode) s.remove();
-        if (cb) cb({ ok: false, erro: 'Erro de ligação ao servidor.' });
-      };
+      s.onerror = function() { finalizar({ ok: false, erro: 'Erro de ligação ao servidor.' }); };
       document.body.appendChild(s);
     }
 
