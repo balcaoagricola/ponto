@@ -5,11 +5,17 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#faf7f2",
   "theme_color": "#faf7f2",
   "lang": "pt-PT",
   "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "1200x741",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
