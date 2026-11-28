@@ -1880,7 +1880,8 @@
         <div class="form-group"><label for="pinNovo">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label><input type="text" id="pinNovo" class="form-control" maxlength="4" inputmode="numeric" placeholder="Ex.: 0045"></div>
         <div class="form-group"><label for="filialNovo">Filial</label><select id="filialNovo" class="form-control"><option value="Pataias">Pataias</option><option value="Garcia">Garcia</option></select></div>
         <div class="form-group"><label for="emailNovo">E-mail (opcional)</label><input type="email" id="emailNovo" class="form-control" placeholder="colaborador@exemplo.pt"></div>
-        <div class="form-group"><label for="feriasNovo">Direito de Férias (dias/ano)</label><input type="number" id="feriasNovo" class="form-control" min="0" max="60" value="22" placeholder="22"></div>
+        <div class="form-group"><label for="admissaoNovo">Data de Admissão (opcional)</label><input type="date" id="admissaoNovo" class="form-control"><small style="opacity:.75;">Vazio = hoje. Usada para calcular o direito de férias no 1.º ano.</small></div>
+        <div class="form-group"><label for="feriasNovo">Direito de Férias (dias/ano) — opcional</label><input type="number" id="feriasNovo" class="form-control" min="0" max="60" value="" placeholder="Automático (22 ou proporcional no 1.º ano)"><small style="opacity:.75;">Deixe vazio para cálculo automático pela lei. Preencha só se o contrato der outro valor.</small></div>
         <button type="button" class="btn btn-primary" onclick="submeterNovoFuncionario()">Registar</button>
       </div>
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
@@ -5340,14 +5341,16 @@ function submeterNovoFuncionario() {
   var f = document.getElementById('filialNovo').value;
   var em = document.getElementById('emailNovo').value.trim();
   var fer = document.getElementById('feriasNovo').value.trim();
+  var adm = (document.getElementById('admissaoNovo') || {}).value || '';
   if (!n || !/^\d{4}$/.test(p)) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha o nome e um PIN de 4 dígitos.', tipo:'erro' }); return; }
   mostrarPopup({ titulo:'A Guardar', mensagem:'A registar...', tipo:'processando' });
-  chamarAPIJsonp(adminParams({ action:'adicionarFuncionario', nome:n, pin:p, filial:f, email:em, direitoFerias:fer }), function(r) {
+  chamarAPIJsonp(adminParams({ action:'adicionarFuncionario', nome:n, pin:p, filial:f, email:em, direitoFerias:fer, dataAdmissao:adm }), function(r) {
     if (r && r.ok) {
       document.getElementById('nomeNovo').value = '';
       document.getElementById('pinNovo').value = '';
       document.getElementById('emailNovo').value = '';
-      document.getElementById('feriasNovo').value = '22';
+      document.getElementById('feriasNovo').value = '';
+      if (document.getElementById('admissaoNovo')) document.getElementById('admissaoNovo').value = '';
       carregarFuncionarios();
       preCarregarResumoAdmin_();
       mostrarPopup({ titulo:'Concluído', mensagem:'Colaborador adicionado com sucesso.', tipo:'sucesso' });
