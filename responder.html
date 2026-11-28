@@ -33,6 +33,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
     body {
+      min-height: 100vh;
       min-height: 100dvh;
       background: linear-gradient(155deg, #ede5da 0%, #faf7f2 55%, #e8ddd0 100%);
       color: var(--text);
@@ -246,7 +247,7 @@
         <div id="resumoEncerrado" class="resumo-final"></div>
       </div>
     </div>
-    <div class="foot">© <span id="footYear">2026</span> · Balcão Agrícola</div>
+    <div class="foot">© <span id="footYear">2027</span> · Balcão Agrícola</div>
   </div>
 
   <script>
@@ -265,7 +266,7 @@
     };
 
     var fy = document.getElementById('footYear');
-    if (fy) fy.textContent = String(new Date().getFullYear());
+    if (fy) fy.textContent = String(Math.max(2027, new Date().getFullYear()));
 
     function limparCacheLocalAoAbrir() {
       try { if (window.sessionStorage) sessionStorage.clear(); } catch (eS) {}
