@@ -95,7 +95,7 @@
 
     .header {
       flex-shrink: 0;
-      padding: 18px 20px 16px;
+      padding: 15px 16px 13px;
       text-align: left;
       background: linear-gradient(180deg, #ffffff 0%, var(--surface-2) 100%);
       color: var(--text);
@@ -111,10 +111,10 @@
     }
     .header-split-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
       align-items: center;
       gap: 10px;
-      min-height: 88px;
+      min-height: 92px;
       position: relative;
     }
     .header-split-row::after {
@@ -122,7 +122,7 @@
       position: absolute;
       top: 8%;
       bottom: 8%;
-      left: 52%;
+      left: 61.5%;
       width: 1px;
       background: linear-gradient(180deg, transparent, var(--border-strong) 25%, var(--border-strong) 75%, transparent);
       transform: translateX(-50%);
@@ -134,7 +134,7 @@
       justify-content: center;
       text-align: center;
       min-width: 0;
-      padding-right: 6px;
+      padding-right: 4px;
     }
     .header-right {
       display: flex;
@@ -142,7 +142,7 @@
       align-items: stretch;
       justify-content: center;
       min-width: 0;
-      padding-left: 6px;
+      padding-left: 4px;
     }
     .logo-wrapper {
       display: flex;
@@ -152,22 +152,22 @@
       padding: 0;
     }
     .logo-empresa {
-      max-height: 62px;
-      width: auto;
-      max-width: 100%;
+      display: block;
+      width: 100%;
+      max-width: 215px;
+      max-height: 92px;
+      height: auto;
       object-fit: contain;
-      image-rendering: -webkit-optimize-contrast;
-      filter: contrast(1.08) saturate(1.12);
-      mix-blend-mode: multiply;
+      -webkit-font-smoothing: antialiased;
     }
     .header h1 {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 800;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-top: 6px;
-      line-height: 1.25;
+      margin-top: 5px;
+      line-height: 1.2;
       text-align: center;
       width: 100%;
     }
@@ -179,19 +179,19 @@
       gap: 4px;
       width: 100%;
       min-width: 0;
-      padding: 10px 10px;
+      padding: 9px 6px;
       background: var(--surface);
       border: 1.5px solid var(--border);
-      border-radius: 16px;
+      border-radius: 15px;
       box-shadow: 0 4px 14px rgba(39, 27, 20, 0.045);
     }
     .clock-time-row {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 5px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(1.15rem, 4.8vw, 1.48rem);
+      font-size: clamp(0.95rem, 3.8vw, 1.22rem);
       font-weight: 700;
       color: var(--text);
       letter-spacing: -0.02em;
@@ -241,6 +241,7 @@
     }
     .gps-pulse-dot.offline { background: var(--danger); }
     .gps-pulse-dot.offline::after { background: var(--danger); animation: none; }
+    body.eco-idle .gps-pulse-dot::after { animation: none; opacity: 0; }
     @keyframes pulseGps {
       0% { transform: scale(0.8); opacity: 0.55; }
       100% { transform: scale(2.4); opacity: 0; }
@@ -676,6 +677,77 @@
       border-color: #86efac;
       color: #166534;
     }
+    .dash-ferias-tag {
+      font-size: 0.56rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--info-soft);
+      color: #0369a1;
+      letter-spacing: 0.03em;
+    }
+    .dias-uteis-preview {
+      margin: -6px 0 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f0f9ff;
+      border: 1.5px solid #bae6fd;
+      color: #0369a1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .live-alert-stack {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 430px);
+      z-index: 100010;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .live-alert-toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #1e1612;
+      color: #ffffff;
+      box-shadow: 0 14px 34px rgba(24, 16, 12, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      animation: liveAlertIn .28s cubic-bezier(.16, 1, .3, 1);
+      cursor: pointer;
+    }
+    .live-alert-toast.entrada { border-left: 5px solid #22c55e; }
+    .live-alert-toast.saida { border-left: 5px solid #ef4444; }
+    .live-alert-toast.pedido { border-left: 5px solid #f59e0b; }
+    .live-alert-toast.info { border-left: 5px solid #38bdf8; }
+    .live-alert-ico { font-size: 1.25rem; line-height: 1.2; flex-shrink: 0; }
+    .live-alert-txt { flex: 1; min-width: 0; text-align: left; }
+    .live-alert-tit { font-weight: 800; font-size: 0.84rem; line-height: 1.25; }
+    .live-alert-sub { font-size: 0.75rem; color: rgba(255, 255, 255, 0.82); margin-top: 2px; line-height: 1.35; word-break: break-word; }
+    .live-alert-close {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    @keyframes liveAlertIn {
+      from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
     .menu-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
     .menu-admin-grid .btn {
@@ -810,46 +882,65 @@
       align-content: stretch;
     }
     .key {
-      min-height: clamp(50px, 7.8vh, 70px);
+      min-height: clamp(52px, 8vh, 72px);
       border-radius: var(--r-md);
-      border: 1.5px solid var(--border);
-      background: #ffffff;
-      font-size: clamp(1.45rem, 3vh, 1.72rem);
-      font-weight: 700;
-      color: var(--text);
+      border: 1.5px solid #e3ccb2;
+      background: linear-gradient(180deg, #fffdf9 0%, #f7ebd9 100%);
+      font-size: clamp(1.68rem, 3.6vh, 2.05rem);
+      font-weight: 800;
+      color: #4a2008;
+      -webkit-text-stroke: 0.35px currentColor;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
       transition: all .11s ease;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: inherit;
-      box-shadow: var(--shadow-key);
+      box-shadow: 0 3px 7px rgba(120, 53, 15, 0.07), 0 2px 0 #dcc09f;
       user-select: none;
     }
-    .key:hover { background: var(--surface-2); border-color: var(--border-strong); }
-    .key:active { transform: translateY(1px) scale(0.96); background: var(--surface-3); box-shadow: none; }
+    .key:hover {
+      background: linear-gradient(180deg, #fffbf2 0%, #fce3bc 100%);
+      border-color: #e2ad6c;
+      color: #78350f;
+    }
+    .key:active {
+      transform: translateY(2px) scale(0.965);
+      background: #fae0b4;
+      box-shadow: none;
+    }
     .key.key-action {
-      font-size: 0.78rem;
-      color: var(--text-muted);
+      font-size: 0.84rem;
+      color: #36533e;
+      -webkit-text-stroke: 0;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      background: var(--surface-2);
+      background: linear-gradient(180deg, #f7fbf8 0%, #e7f1ea 100%);
+      border-color: #c8decb;
+      box-shadow: 0 3px 7px rgba(21, 128, 61, 0.06), 0 2px 0 #bed6c2;
+    }
+    .key.key-action:hover {
+      background: linear-gradient(180deg, #eef8f1 0%, #d8ebdd 100%);
+      border-color: #9ec9a6;
     }
     .key.key-action svg {
-      width: 26px;
-      height: 26px;
-      stroke: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      stroke: #2f5639;
+      stroke-width: 2.5;
     }
     .key.key-clear {
-      color: var(--danger);
-      background: #fef2f2;
-      border-color: #fecaca;
-      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.06), 0 1px 0 #fecaca;
+      color: #b91c1c;
+      -webkit-text-stroke: 0;
+      background: linear-gradient(180deg, #fff6f6 0%, #fde5e5 100%);
+      border-color: #f7c0c0;
+      box-shadow: 0 3px 7px rgba(220, 38, 38, 0.07), 0 2px 0 #f2b4b4;
     }
     .key.key-clear:hover {
-      background: #fee2e2;
-      border-color: #fca5a5;
+      background: linear-gradient(180deg, #ffefef 0%, #fbd3d3 100%);
+      border-color: #f49f9f;
     }
 
     .toast-overlay {
@@ -1124,14 +1215,15 @@
         padding: 22px 28px 20px;
       }
       .header-split-row {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-        gap: 20px;
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+        gap: 22px;
       }
       .header-split-row::after {
-        left: 56%;
+        left: 60%;
       }
       .logo-empresa {
-        max-height: 74px;
+        max-width: 280px;
+        max-height: 112px;
       }
       .header h1 {
         font-size: 0.72rem;
@@ -1158,8 +1250,11 @@
         gap: 12px;
       }
       .key {
-        min-height: 64px;
-        font-size: 1.65rem;
+        min-height: 68px;
+        font-size: 2rem;
+      }
+      .key.key-action {
+        font-size: 0.88rem;
       }
       .dash-kpi-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1182,12 +1277,13 @@
 </style>
 </head>
 <body>
+<div id="liveAlertStack" class="live-alert-stack" aria-live="polite"></div>
 <div class="container">
   <header class="header">
     <div class="header-split-row">
       <div class="header-left">
         <div class="logo-wrapper">
-          <img src="https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG=w1200" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG';}else{this.src='./icon.svg';}" class="logo-empresa" alt="Balcão Agrícola" decoding="async" fetchpriority="high">
+          <img src="./logo.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG=w1200';}else{this.src='./icon.svg';}" class="logo-empresa" alt="Balcão Agrícola · Gaspar &amp; Novo, Lda" decoding="async" fetchpriority="high">
         </div>
         <h1 id="headerTitle">Registo de Ponto</h1>
       </div>
@@ -1316,12 +1412,13 @@
       </div>
       <div class="form-group">
         <label for="dataFaltaFuncInicio">Data Início <span class="campo-obrigatorio">*</span></label>
-        <input type="date" id="dataFaltaFuncInicio" class="form-control" onchange="sincronizarDataFim_('dataFaltaFuncInicio','dataFaltaFuncFim')">
+        <input type="date" id="dataFaltaFuncInicio" class="form-control" onchange="sincronizarDataFim_('dataFaltaFuncInicio','dataFaltaFuncFim'); atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido');">
       </div>
       <div class="form-group">
         <label for="dataFaltaFuncFim">Data Fim <span class="campo-obrigatorio">*</span></label>
-        <input type="date" id="dataFaltaFuncFim" class="form-control">
+        <input type="date" id="dataFaltaFuncFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido');">
       </div>
+      <div id="previewDiasPedido" class="dias-uteis-preview" style="display:none;"></div>
       <button type="button" class="btn btn-primary" onclick="submeterFaltaFuncionario()">Enviar Pedido</button>
     </div>
     <button type="button" class="btn btn-nav-blue" onclick="voltarAoEcraPrincipal()">← Voltar</button>
@@ -1331,7 +1428,10 @@
     <div id="admin-sub-menu">
       <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <h2 style="font-size:1rem; font-weight:800;">Painel de Gestão</h2>
-        <span class="dash-sync-pill" id="adminMenuStatusPill">A verificar...</span>
+        <div class="dash-header-tools">
+          <button type="button" class="dash-notif-btn" id="btnAtivarAlertasMenu" onclick="alternarAlertasBrowser_()" title="Ativar notificações na APK e alertas sonoros">🔕 Alertas</button>
+          <span class="dash-sync-pill" id="adminMenuStatusPill">A verificar...</span>
+        </div>
       </div>
       <div id="adminSmartSummary" class="smart-banner"></div>
       <div class="menu-admin-grid">
@@ -1432,7 +1532,7 @@
         <h3>Lançar Registo Manual</h3>
         <div class="form-group"><label for="nomeFuncionarioFolga">Colaborador</label><select id="nomeFuncionarioFolga" class="form-control"></select></div>
         <div class="form-group"><label for="tipoAusencia">Motivo</label>
-          <select id="tipoAusencia" class="form-control">
+          <select id="tipoAusencia" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');">
             <option value="" disabled selected>Selecione</option>
             <option value="🏖️ Férias">🏖️ Férias</option>
             <option value="🩺 Baixa Médica">🩺 Baixa Médica</option>
@@ -1440,8 +1540,9 @@
             <option value="⚠️ Falta Injustificada">⚠️ Falta Injustificada</option>
           </select>
         </div>
-        <div class="form-group"><label for="dataFolgaInicio">Data Início</label><input type="date" id="dataFolgaInicio" class="form-control" onchange="sincronizarDataFim_('dataFolgaInicio','dataFolgaFim')"></div>
-        <div class="form-group"><label for="dataFolgaFim">Data Fim</label><input type="date" id="dataFolgaFim" class="form-control"></div>
+        <div class="form-group"><label for="dataFolgaInicio">Data Início</label><input type="date" id="dataFolgaInicio" class="form-control" onchange="sincronizarDataFim_('dataFolgaInicio','dataFolgaFim'); atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');"></div>
+        <div class="form-group"><label for="dataFolgaFim">Data Fim</label><input type="date" id="dataFolgaFim" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin');"></div>
+        <div id="previewDiasAdmin" class="dias-uteis-preview" style="display:none;"></div>
         <button type="button" class="btn btn-primary" onclick="submeterAusenciaAdministrativa()">Confirmar</button>
       </div>
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
@@ -1537,7 +1638,7 @@
       <button class="camera-close" onclick="fecharCamera()" type="button" aria-label="Fechar câmara">✕</button>
     </div>
     <div class="camera-video-wrapper">
-      <video id="cameraVideo" autoplay playsinline muted></video>
+      <video id="cameraVideo" playsinline muted></video>
       <div id="cameraStatus" class="camera-status">A iniciar câmara...</div>
     </div>
     <div class="camera-actions">
@@ -1565,6 +1666,8 @@ function ehDispositivoPC_() {
     var ua = navigator.userAgent || '';
     var ehMobileUa = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini|wv\b/i.test(ua);
     if (ehMobileUa) return false;
+    var ehDesktopOs = /Windows|Macintosh|Mac OS X|CrOS|Linux/i.test(ua);
+    if (ehDesktopOs) return true;
     var temToque = (typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
     return (!temToque) || (window.innerWidth >= 900);
   } catch (e) {
@@ -1572,18 +1675,68 @@ function ehDispositivoPC_() {
   }
 }
 
+function obterNomePcDefinido_() {
+  try {
+    var qsPc = new URLSearchParams(window.location.search || '').get('pcNome') || new URLSearchParams(window.location.search || '').get('pc');
+    if (qsPc && String(qsPc).trim()) {
+      var limpoQs = String(qsPc).trim().substring(0, 60);
+      try { localStorage.setItem('NOME_PC_LOCAL', limpoQs); } catch (eLs) {}
+      return limpoQs;
+    }
+  } catch (eQs) {}
+  try {
+    if (window.NOME_PC_LOCAL && String(window.NOME_PC_LOCAL).trim()) {
+      return String(window.NOME_PC_LOCAL).trim().substring(0, 60);
+    }
+  } catch (eWin) {}
+  try {
+    var savedPc = localStorage.getItem('NOME_PC_LOCAL');
+    if (savedPc && String(savedPc).trim()) {
+      return String(savedPc).trim().substring(0, 60);
+    }
+  } catch (eSaved) {}
+  return '';
+}
+
 function atualizarModoDispositivoUI_() {
   if (ehDispositivoPC_()) {
     document.body.classList.add('is-pc-device');
     var tag = document.getElementById('pcFooterTag');
     if (tag) {
-      var nomePc = '';
-      try { nomePc = localStorage.getItem('NOME_PC_LOCAL') || ''; } catch (e) {}
+      var nomePc = obterNomePcDefinido_();
       tag.textContent = nomePc ? (' · 💻 ' + nomePc) : '';
     }
   } else {
     document.body.classList.remove('is-pc-device');
   }
+}
+
+var LS_LAST_GPS = "PONTO_LAST_GPS_V1";
+function guardarUltimoGps_(lat, lon) {
+  if (!lat || !lon) return;
+  gravarJsonSeguro(LS_LAST_GPS, { lat: Number(lat), lon: Number(lon), ts: Date.now() });
+}
+function obterUltimoGpsValido_(maxIdadeMs) {
+  var g = lerJsonSeguro(LS_LAST_GPS, null);
+  if (!g || !g.lat || !g.lon || !g.ts) return null;
+  if ((Date.now() - g.ts) > (maxIdadeMs || 600000)) return null;
+  return { lat: Number(g.lat), lon: Number(g.lon) };
+}
+function preAquecerGpsSmartphone_() {
+  if (ehDispositivoPC_()) return;
+  try {
+    if (navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
+      navigator.geolocation.getCurrentPosition(
+        function(p) {
+          if (p && p.coords && p.coords.latitude && p.coords.longitude) {
+            guardarUltimoGps_(p.coords.latitude, p.coords.longitude);
+          }
+        },
+        function() {},
+        { enableHighAccuracy: false, timeout: 4000, maximumAge: 180000 }
+      );
+    }
+  } catch (e) {}
 }
 
 function adminParams(base) {
@@ -1711,34 +1864,61 @@ async function sincronizarFilaOffline() {
   if (fila.length === 0) { await sincronizarPedidosOffline(); return; }
   _sincronizando = true;
   var restantes = [];
+  var enviadosOk = 0;
   for (var i = 0; i < fila.length; i++) {
     var item = fila[i];
     item.tentativas = (item.tentativas || 0) + 1;
     var resp = await new Promise(function(resolve) {
-      try { chamarAPIJsonp({ action: 'salvarPonto', nome: item.nome, pin: item.pin, lat: item.lat, lon: item.lon, isMock: 'false', disp: item.disp, idUnico: item.idUnico, horaOffline: item.horaLocal, pcMode: item.pcMode ? 'true' : 'false' }, resolve); }
-      catch(e) { resolve({ ok: false, erro: 'Erro de rede' }); }
+      try {
+        chamarAPIJsonp({
+          action: 'salvarPonto',
+          nome: item.nome,
+          pin: item.pin,
+          lat: item.lat,
+          lon: item.lon,
+          isMock: 'false',
+          disp: item.disp,
+          pcNome: item.pcNome || '',
+          idUnico: item.idUnico,
+          horaOffline: item.horaLocal,
+          pcMode: item.pcMode ? 'true' : 'false'
+        }, resolve);
+      } catch(e) { resolve({ ok: false, erro: 'Erro de rede' }); }
     });
     var ok = resp && (resp.ok === true || String(resp).toLowerCase().indexOf('sucesso') !== -1);
-    if (!ok) {
+    if (ok) {
+      enviadosOk++;
+    } else {
       var erro = (resp && resp.erro) ? String(resp.erro) : String(resp || '');
-      var definitivo = /incorreto|não encontrado|inativo|fora do perímetro|falsificado/i.test(erro);
-      if (!definitivo && item.tentativas < 15) restantes.push(item);
+      var definitivo = /incorreto|não encontrado|inativo|fora do perímetro|falsificado|aguarde|limite diário|limite de 8/i.test(erro);
+      if (!definitivo && item.tentativas < 20) restantes.push(item);
     }
   }
   setFilaOffline(restantes);
   _sincronizando = false;
-  if (restantes.length === 0 && fila.length > 0) mostrarPopup({ titulo: 'Sincronizado', mensagem: 'Todas as picagens offline foram enviadas.', tipo: 'sucesso', autoCloseMs: 4500 });
-  else if (restantes.length > 0) setTimeout(sincronizarFilaOffline, 15000);
+  if (restantes.length === 0 && enviadosOk > 0) {
+    mostrarPopup({
+      titulo: 'Picagens Sincronizadas',
+      mensagem: enviadosOk === 1
+        ? 'A picagem guardada offline foi enviada e registada com sucesso.'
+        : ('As <b>' + enviadosOk + ' picagens</b> guardadas offline foram enviadas e registadas com sucesso.'),
+      tipo: 'sucesso',
+      autoCloseMs: 4500
+    });
+  } else if (restantes.length > 0) {
+    var atrasoMs = Math.min(60000, 15000 * Math.max(1, restantes[0].tentativas || 1));
+    setTimeout(sincronizarFilaOffline, atrasoMs);
+  }
   await sincronizarPedidosOffline();
 }
 
-async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode) {
+async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode, pcNome, horaIsoPersonalizada) {
   var pinHash = await hashPin(pin);
   var chk = podePicarOfflineAgora(pinHash);
   if (!chk.ok) {
     mostrarPopup({
       titulo: 'Aguarde um momento',
-      mensagem: 'Esta picagem <b>não foi guardada</b> para <b>' + esc(nome) + '</b>.<br><br>Este colaborador já picou há menos de ' + MINUTOS_BLOQUEIO_LOCAL + ' minutos. Aguarde <b>' + esc(chk.mensagem) + '</b>.',
+      mensagem: 'Esta picagem <b>não foi guardada</b> para <b>' + esc(nome) + '</b>.<br><br>Já existe uma picagem recente há menos de ' + MINUTOS_BLOQUEIO_LOCAL + ' minutos. Aguarde <b>' + esc(chk.mensagem) + '</b>.',
       tipo: 'erro'
     });
     return null;
@@ -1750,8 +1930,9 @@ async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode) {
     lat: lat || 0,
     lon: lon || 0,
     disp: disp || 'Desconhecido',
+    pcNome: pcNome || '',
     pcMode: !!pcMode,
-    horaLocal: new Date().toISOString(),
+    horaLocal: horaIsoPersonalizada || new Date().toISOString(),
     tentativas: 0
   };
   var fila = getFilaOffline();
@@ -1997,6 +2178,13 @@ async function restaurarDadosOfflineDoIdb_() {
       await gravarIdbPonto_("fila_offline", mesclada);
     }
     await restaurarPedidosOfflineDoIdb_();
+    try {
+      var nomePcIdb = await lerIdbPonto_("nome_pc_local", "");
+      if (nomePcIdb && !localStorage.getItem('NOME_PC_LOCAL')) {
+        localStorage.setItem('NOME_PC_LOCAL', String(nomePcIdb));
+        atualizarModoDispositivoUI_();
+      }
+    } catch (ePcIdb) {}
     atualizarBadgeOffline();
   } catch (e) {}
 }
@@ -2009,9 +2197,55 @@ function atualizarRelogio_() {
   var ed = document.getElementById('liveClockDate'); if (ed) ed.innerText = String(a.getDate()).padStart(2,'0') + ' ' + m[a.getMonth()] + ' ' + a.getFullYear();
 }
 
+var _relogioTimer = null;
+var _ecoIdleTimer = null;
+var _emModoEcoIdle = false;
+
 function iniciarRelogio() {
   atualizarRelogio_();
-  setInterval(atualizarRelogio_, 1000);
+  if (_relogioTimer) clearInterval(_relogioTimer);
+  _relogioTimer = setInterval(atualizarRelogio_, 1000);
+}
+
+function pausarRelogio_() {
+  if (_relogioTimer) {
+    clearInterval(_relogioTimer);
+    _relogioTimer = null;
+  }
+}
+
+function entrarModoEcoIdleSmartphone_() {
+  if (ehDispositivoPC_() || _emModoEcoIdle) return;
+  _emModoEcoIdle = true;
+  document.body.classList.add('eco-idle');
+  pausarRelogio_();
+  pararAutoRefreshDashboard_();
+  pararMonitorAlertasSessao_();
+  if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
+    try { _audioCtxAlerta.suspend(); } catch (eA) {}
+  }
+}
+
+function registarAtividadeUtilizador_() {
+  if (ehDispositivoPC_()) return;
+  if (_emModoEcoIdle) {
+    _emModoEcoIdle = false;
+    document.body.classList.remove('eco-idle');
+    iniciarRelogio();
+    var dashEl = document.getElementById('admin-sub-dashboard');
+    if (dashEl && dashEl.style.display !== 'none') iniciarAutoRefreshDashboard_();
+    if (_alertasBrowserAtivos && (tokenAdminSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
+  }
+  if (_ecoIdleTimer) clearTimeout(_ecoIdleTimer);
+  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 45000);
+}
+
+function iniciarGestaoBateriaSmartphone_() {
+  if (ehDispositivoPC_()) return;
+  ['touchstart', 'pointerdown', 'keydown', 'click'].forEach(function(evName) {
+    window.addEventListener(evName, registarAtividadeUtilizador_, { passive: true });
+  });
+  registarAtividadeUtilizador_();
 }
 
 function atualizarEstadoRedeUI_() {
@@ -2088,11 +2322,12 @@ function iniciarDragDropAnexos_() {
 window.addEventListener('load', async function() {
   atualizarModoDispositivoUI_();
   iniciarRelogio();
+  iniciarGestaoBateriaSmartphone_();
   iniciarDragDropAnexos_();
   var fy = document.getElementById('footerYear');
   if (fy) fy.textContent = String(new Date().getFullYear());
 
-  // Pré-aquecer IP em segundo plano para a primeira picagem ser imediata
+  // Pré-aquecer IP em segundo plano (GPS no smartphone só liga ao começar a digitar o PIN para poupar bateria)
   if (navigator.onLine) {
     _fetchIpRapido_('https://api.ipify.org?format=json', 1200).then(function(ip0) {
       if (ip0) _ipCacheSession = ip0;
@@ -2125,6 +2360,30 @@ window.addEventListener('load', async function() {
   } catch (eSw) {}
 });
 window.addEventListener('resize', atualizarModoDispositivoUI_);
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) {
+    pausarRelogio_();
+    if (!ehDispositivoPC_()) {
+      pararAutoRefreshDashboard_();
+      pararMonitorAlertasSessao_();
+      if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
+        try { _audioCtxAlerta.suspend(); } catch (eAs) {}
+      }
+    }
+  } else {
+    if (_emModoEcoIdle) {
+      _emModoEcoIdle = false;
+      document.body.classList.remove('eco-idle');
+    }
+    iniciarRelogio();
+    registarAtividadeUtilizador_();
+    atualizarEstadoRedeUI_();
+    if (navigator.onLine && (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0)) {
+      sincronizarFilaOffline();
+      sincronizarPedidosOffline();
+    }
+  }
+});
 window.addEventListener('online', async function(){ atualizarEstadoRedeUI_(); await restaurarDadosOfflineDoIdb_(); setTimeout(function(){ sincronizarFilaOffline(); sincronizarPedidosOffline(); }, 1000); atualizarBadgeOffline(); });
 window.addEventListener('offline', async function(){ atualizarEstadoRedeUI_(); await restaurarDadosOfflineDoIdb_(); atualizarBadgeOffline(); });
 
@@ -2188,7 +2447,7 @@ function enviar(params, cb) {
     delete window[nome];
     if(s.parentNode) s.remove();
     if (cb) cb({ ok: false, erro: 'O servidor não respondeu.' });
-  }, 35000);
+  }, 16000);
   window[nome] = function(d){
     clearTimeout(to);
     delete window[nome];
@@ -2418,15 +2677,14 @@ function obterDetalhesDispositivo() {
 }
 
 function configurarNomePcModal() {
-  var atual = '';
-  try { atual = localStorage.getItem('NOME_PC_LOCAL') || ''; } catch (e) {}
+  var atual = obterNomePcDefinido_();
   var detetado = obterIdentificacaoPC();
   mostrarPopup({
     titulo: "Nome deste Computador",
     icone: "💻",
-    mensagem: '<p style="margin-bottom:8px; color:var(--text-muted); font-size:0.86rem;">Equipamento ativo neste navegador: <b>' + esc(detetado) + '</b></p>' +
-      '<p style="margin-bottom:12px; color:var(--text-muted); font-size:0.84rem;">Escreva o nome deste PC para ficar registado nas picagens e pedidos seguido do IP (ex.: <code>PC-Balcao-Pataias</code>):</p>' +
-      '<input type="text" id="inputNomePcModal" class="form-control" value="' + esc(atual) + '" placeholder="Ex.: PC-Balcao-Pataias">',
+    mensagem: '<p style="margin-bottom:8px; color:var(--text-muted); font-size:0.86rem;">Identificação atual: <b>' + esc(detetado) + '</b></p>' +
+      '<p style="margin-bottom:12px; color:var(--text-muted); font-size:0.84rem;">Defina o nome deste equipamento para aparecer diretamente na folha Google Sheets ao picar ponto (ex.: <code>PC-CASA-LUIS</code> ou <code>PC-BALCAO-PATAIAS</code>):</p>' +
+      '<input type="text" id="inputNomePcModal" class="form-control" value="' + esc(atual) + '" placeholder="Ex.: PC-CASA-LUIS">',
     botoes: [
       { texto: "Cancelar", classe: "toast-btn-secondary", acao: fecharToast },
       { texto: "Guardar", classe: "toast-btn-primary", acao: function() {
@@ -2436,13 +2694,16 @@ function configurarNomePcModal() {
           if (val) localStorage.setItem('NOME_PC_LOCAL', val);
           else localStorage.removeItem('NOME_PC_LOCAL');
         } catch (eLs) {}
+        gravarIdbPonto_("nome_pc_local", val);
         atualizarModoDispositivoUI_();
         fecharToast();
         mostrarPopup({
           titulo: "Nome Guardado",
-          mensagem: val ? ('Equipamento registado como <b>' + esc(val) + '</b> e será gravado seguido do IP.') : 'Identificação do PC reposta para predefinição.',
+          mensagem: val
+            ? ('Este computador ficou identificado como <b>💻 ' + esc(val) + '</b>.<br><br>Todas as picagens feitas neste PC vão aparecer assim na folha Google Sheets.')
+            : 'Nome personalizado removido. Será usada a identificação automática do sistema.',
           tipo: "sucesso",
-          autoCloseMs: 3500
+          autoCloseMs: 4000
         });
       }}
     ]
@@ -2557,6 +2818,8 @@ function tentarEntrarAdmin() {
       atualizarBadgeOffline();
       voltarAoMenuCentralAdmin();
       preCarregarResumoAdmin_();
+      atualizarBotaoAlertasUI_();
+      iniciarMonitorAlertasSessao_();
     } else {
       mostrarPopup({ titulo: "Acesso Negado", mensagem: esc((r && r.erro) || "Palavra-passe incorreta."), tipo: "erro" });
     }
@@ -2575,6 +2838,7 @@ function abrirEcraFaltaFuncionario() {
 }
 function voltarAoEcraPrincipal() {
   pararAutoRefreshDashboard_();
+  pararMonitorAlertasSessao_();
   senhaAdminSessao = ""; tokenAdminSessao = ""; removerFicheiro();
   document.getElementById('section-admin').classList.remove('active');
   document.getElementById('section-falta-func').classList.remove('active');
@@ -2695,6 +2959,9 @@ function vibrarTecla_(padrao) {
 function tecladoPress(d) {
   if (emProcessamento) return;
   if (pinAtual.length >= 4) return;
+  if (pinAtual.length === 0 && !ehDispositivoPC_()) {
+    preAquecerGpsSmartphone_();
+  }
   vibrarTecla_(20);
   pinAtual += d;
   atualizarDots();
@@ -2724,6 +2991,54 @@ async function hashPin(p) {
   }
 }
 
+async function obterGpsSmartphoneComFallback_(timeoutMs) {
+  var lim = timeoutMs || 2600;
+  function tentarGps_(altaPrecisao, tMs) {
+    return new Promise(function(res) {
+      if (!navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+        res(null);
+        return;
+      }
+      var done = false;
+      var timer = setTimeout(function() { if (!done) { done = true; res(null); } }, tMs + 250);
+      try {
+        navigator.geolocation.getCurrentPosition(
+          function(p) {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              if (p && p.coords && p.coords.latitude && p.coords.longitude) {
+                guardarUltimoGps_(p.coords.latitude, p.coords.longitude);
+                res({ lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0 });
+              } else {
+                res(null);
+              }
+            }
+          },
+          function() { if (!done) { done = true; clearTimeout(timer); res(null); } },
+          { enableHighAccuracy: !!altaPrecisao, timeout: tMs, maximumAge: 180000 }
+        );
+      } catch (eG) {
+        if (!done) { done = true; clearTimeout(timer); res(null); }
+      }
+    });
+  }
+
+  var p1 = await tentarGps_(false, lim);
+  if (p1 && p1.lat && p1.lon) return p1;
+
+  var cacheRecente = obterUltimoGpsValido_(180000);
+  if (cacheRecente) return cacheRecente;
+
+  var p2 = await tentarGps_(true, 3500);
+  if (p2 && p2.lat && p2.lon) return p2;
+
+  var cache10m = obterUltimoGpsValido_(600000);
+  if (cache10m) return cache10m;
+
+  return { lat: 0, lon: 0 };
+}
+
 async function registarPonto() {
   if (emProcessamento) return;
   var pin = pinAtual;
@@ -2731,6 +3046,9 @@ async function registarPonto() {
   emProcessamento = true;
 
   var isPc = ehDispositivoPC_();
+  var _pcNomeDef = isPc ? obterNomePcDefinido_() : '';
+  var _horaToqueIso = new Date().toISOString();
+  var _horaToqueFmt = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
 
   if (!navigator.onLine) {
     await restaurarDadosOfflineDoIdb_();
@@ -2739,41 +3057,27 @@ async function registarPonto() {
     var nome = rev[h];
     if (!nome) {
       emProcessamento = false; pinAtual = ""; atualizarDots(); animarErroPin_();
-      mostrarPopup({ titulo: "Sem rede", mensagem: "Primeira vez neste dispositivo.<br><br>Ligue-se à internet <b>pelo menos uma vez</b> para memorizar este PIN.", tipo: "erro" });
+      mostrarPopup({ titulo: "Sem ligação à internet", mensagem: "Esta é a primeira vez deste PIN neste equipamento.<br><br>Ligue-se à internet <b>pelo menos uma vez</b> para validar e memorizar o PIN.", tipo: "erro" });
       return;
     }
 
     var latOff = 0, lonOff = 0;
     if (!isPc) {
-      try {
-        if (navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
-          var posOff = await new Promise(function(resOff) {
-            var doneOff = false;
-            var tOff = setTimeout(function() { if (!doneOff) { doneOff = true; resOff(null); } }, 3000);
-            try {
-              navigator.geolocation.getCurrentPosition(
-                function(p) { if (!doneOff) { doneOff = true; clearTimeout(tOff); resOff(p); } },
-                function() { if (!doneOff) { doneOff = true; clearTimeout(tOff); resOff(null); } },
-                { enableHighAccuracy: false, timeout: 2800, maximumAge: 300000 }
-              );
-            } catch (eGeoOff) {
-              if (!doneOff) { doneOff = true; clearTimeout(tOff); resOff(null); }
-            }
-          });
-          if (posOff && posOff.coords) {
-            latOff = parseFloat(posOff.coords.latitude) || 0;
-            lonOff = parseFloat(posOff.coords.longitude) || 0;
-          }
-        }
-      } catch (eGOff) {}
+      var gpsOff = await obterGpsSmartphoneComFallback_(3200);
+      latOff = gpsOff.lat || 0;
+      lonOff = gpsOff.lon || 0;
     }
 
     var _dispOff = obterDetalhesDispositivo();
-    var item = await guardarPicagemOffline(nome, pin, latOff, lonOff, _dispOff, isPc);
+    var item = await guardarPicagemOffline(nome, pin, latOff, lonOff, _dispOff, isPc, _pcNomeDef, _horaToqueIso);
     emProcessamento = false; pinAtual = ""; atualizarDots();
     if (item) {
-      var msgOff = "Olá <b>" + esc(nome) + "</b>!<br><br>Picagem guardada às " + esc(new Date().toLocaleTimeString('pt-PT')) + ".<br><br>Será enviada automaticamente quando houver rede.";
-      mostrarPopup({ titulo: "Guardado Offline", mensagem: msgOff, tipo: (latOff && lonOff) || isPc ? "sucesso" : "aviso", autoCloseMs: 6000 });
+      vibrarTecla_([25, 40, 25]);
+      var avisoGpsOff = (!isPc && (!latOff || !lonOff))
+        ? "<br><br>⚠️ <i>Nota: sem sinal GPS neste momento. Garanta que está dentro do perímetro da loja quando a rede voltar.</i>"
+        : "";
+      var msgOff = "Olá, <b>" + esc(nome) + "</b>!<br><br>A sua picagem foi guardada com segurança às <b>" + esc(_horaToqueFmt) + "</b> e será sincronizada automaticamente assim que a ligação voltar." + avisoGpsOff;
+      mostrarPopup({ titulo: "Guardado Offline", icone: "📦", mensagem: msgOff, tipo: (latOff && lonOff) || isPc ? "sucesso" : "aviso", autoCloseMs: 6500 });
     }
     return;
   }
@@ -2781,29 +3085,11 @@ async function registarPonto() {
   mostrarPopup({ titulo: "A Registar", mensagem: isPc ? "A validar o seu PIN..." : "A validar PIN e localização...", tipo: "processando" });
 
   var lat = 0, lon = 0;
-  // Em PC desktop não espera pelo timeout inútil de GPS — resposta imediata!
+  // Em PC desktop não espera por GPS — resposta imediata!
   if (!isPc) {
-    try {
-      if (navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
-        var pos = await new Promise(function(res){
-          var done = false;
-          var timer = setTimeout(function(){ if (!done) { done = true; res(null); } }, 2200);
-          try {
-            navigator.geolocation.getCurrentPosition(
-              function(p){ if (!done) { done = true; clearTimeout(timer); res(p); } },
-              function(){ if (!done) { done = true; clearTimeout(timer); res(null); } },
-              { enableHighAccuracy: false, timeout: 2000, maximumAge: 300000 }
-            );
-          } catch(eGeo) {
-            if (!done) { done = true; clearTimeout(timer); res(null); }
-          }
-        });
-        if (pos && pos.coords) {
-          lat = parseFloat(pos.coords.latitude) || 0;
-          lon = parseFloat(pos.coords.longitude) || 0;
-        }
-      }
-    } catch(e){}
+    var gpsOn = await obterGpsSmartphoneComFallback_(2400);
+    lat = gpsOn.lat || 0;
+    lon = gpsOn.lon || 0;
   }
 
   var _dispPonto = obterDetalhesDispositivo();
@@ -2815,6 +3101,7 @@ async function registarPonto() {
     lon: lon,
     isMock: "false",
     disp: _dispPonto,
+    pcNome: _pcNomeDef,
     pcMode: isPc ? "true" : "false",
     idUnico: _idUnicoOnline
   };
@@ -2833,12 +3120,15 @@ async function registarPonto() {
       var badgeCls = (isEntrada || isFilaSrv) ? 'entrada' : 'saida';
       var badgeIco = isFilaSrv ? '⚡' : (isEntrada ? '🟢' : '🔴');
 
+      var localRaw = String(r.local || '').trim();
+      var localMostrar = localRaw ? (/^(?:💻|📍)/.test(localRaw) ? localRaw : ('📍 ' + localRaw)) : '';
+
       var alertasExtra = '';
       if (isFilaSrv) {
-        alertasExtra += '<div class="ponto-alerta-box info">⚡ Registo aceite com prioridade às <b>' + esc(r.hora) + '</b> e a ser gravado automaticamente na folha.</div>';
+        alertasExtra += '<div class="ponto-alerta-box info">⚡ Registo garantido às <b>' + esc(r.hora) + '</b> — a gravar automaticamente na folha em segundo plano.</div>';
       }
       if (r.duracaoTurno) {
-        alertasExtra += '<div class="ponto-alerta-box info">⏱️ Turno concluído: <b>' + esc(r.duracaoTurno) + '</b></div>';
+        alertasExtra += '<div class="ponto-alerta-box info">⏱️ Duração deste turno: <b>' + esc(r.duracaoTurno) + '</b></div>';
       }
       if (r.feriadoHoje) {
         alertasExtra += '<div class="ponto-alerta-box info">🇵🇹 Hoje é feriado: <b>' + esc(r.feriadoHoje) + '</b></div>';
@@ -2847,7 +3137,7 @@ async function registarPonto() {
         alertasExtra += '<div class="ponto-alerta-box warn">⚠️ ' + esc(r.avisoAusencia) + '</div>';
       }
       if (r.turnoAbertoOntem) {
-        alertasExtra += '<div class="ponto-alerta-box warn">⚠️ Atenção: tens uma picagem em aberto de ontem. Se esqueceste a saída, avisa a gerência.</div>';
+        alertasExtra += '<div class="ponto-alerta-box warn">⚠️ Atenção: tem uma picagem em aberto do dia anterior. Se esqueceu a saída, informe a gerência.</div>';
       }
 
       var totaisGridHtml = (!isFilaSrv && r.horasHoje)
@@ -2863,15 +3153,37 @@ async function registarPonto() {
         icone: badgeIco,
         mensagem:
           '<div class="ponto-badge-tipo ' + badgeCls + '">' + esc(r.tipo) + ' · ' + esc(r.hora) + '</div>' +
-          '<div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">📍 ' + esc(r.local || "") + '</div>' +
+          (localMostrar ? '<div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px; font-weight:700;">' + esc(localMostrar) + '</div>' : '') +
           alertasExtra +
           totaisGridHtml,
         tipo: "sucesso",
         autoCloseMs: 8500
       });
     } else {
+      var errTxt = String((r && r.erro) || "Erro ao comunicar com o servidor.");
+      var ehErroRede = /não respondeu|não foi possível contactar|sem ligação/i.test(errTxt);
+      if (ehErroRede) {
+        await restaurarDadosOfflineDoIdb_();
+        var hNet = await hashPin(pin);
+        var revNet = getPinRevMapa();
+        var nomeMem = revNet[hNet];
+        if (nomeMem) {
+          var itemNet = await guardarPicagemOffline(nomeMem, pin, lat, lon, _dispPonto, isPc, _pcNomeDef, _horaToqueIso);
+          if (itemNet) {
+            vibrarTecla_([25, 40, 25]);
+            mostrarPopup({
+              titulo: "Guardado Offline",
+              icone: "📦",
+              mensagem: "Ligação instável neste momento.<br><br>A picagem de <b>" + esc(nomeMem) + "</b> às <b>" + esc(_horaToqueFmt) + "</b> foi guardada com segurança e será enviada automaticamente assim que a rede estabilizar.",
+              tipo: "sucesso",
+              autoCloseMs: 7000
+            });
+            return;
+          }
+        }
+      }
       animarErroPin_();
-      mostrarPopup({ titulo: "Não Registado", mensagem: esc((r && r.erro) || "Erro").replace(/\n/g, '<br>'), tipo: "erro" });
+      mostrarPopup({ titulo: "Não Registado", mensagem: esc(errTxt).replace(/\n/g, '<br>'), tipo: "erro" });
     }
   });
 }
@@ -3077,13 +3389,100 @@ function comprimirImagemSeNecessario(file) {
   });
 }
 
+function calcularPascoaJs_(ano) {
+  var a = ano % 19;
+  var b = Math.floor(ano / 100);
+  var c = ano % 100;
+  var d = Math.floor(b / 4);
+  var e = b % 4;
+  var f = Math.floor((b + 8) / 25);
+  var g = Math.floor((b - f + 1) / 3);
+  var h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4);
+  var k = c % 4;
+  var l = (32 + 2 * e + 2 * i - h - k) % 7;
+  var m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var mes = Math.floor((h + l - 7 * m + 114) / 31);
+  var dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia, 12, 0, 0);
+}
+
+function obterNomeFeriadoJs_(dt) {
+  if (!(dt instanceof Date) || isNaN(dt.getTime())) return '';
+  var dia = dt.getDate();
+  var mes = dt.getMonth() + 1;
+  var ano = dt.getFullYear();
+  var md = String(dia).padStart(2, '0') + '-' + String(mes).padStart(2, '0');
+  var fixos = {
+    '01-01': 'Ano Novo',
+    '25-04': 'Dia da Liberdade',
+    '01-05': 'Dia do Trabalhador',
+    '10-06': 'Dia de Portugal',
+    '15-08': 'Assunção de Nossa Senhora',
+    '20-08': 'Feriado Municipal (Alcobaça/Pataias)',
+    '05-10': 'Implantação da República',
+    '01-11': 'Todos os Santos',
+    '01-12': 'Restauração da Independência',
+    '08-12': 'Imaculada Conceição',
+    '25-12': 'Natal'
+  };
+  if (fixos[md]) return fixos[md];
+  var pascoa = calcularPascoaJs_(ano);
+  var sextaSanta = new Date(ano, pascoa.getMonth(), pascoa.getDate() - 2, 12, 0, 0);
+  var ascensao = new Date(ano, pascoa.getMonth(), pascoa.getDate() + 39, 12, 0, 0);
+  var corpoDeus = new Date(ano, pascoa.getMonth(), pascoa.getDate() + 60, 12, 0, 0);
+  if (dia === sextaSanta.getDate() && (mes - 1) === sextaSanta.getMonth()) return 'Sexta-Feira Santa';
+  if (dia === pascoa.getDate() && (mes - 1) === pascoa.getMonth()) return 'Domingo de Páscoa';
+  if (dia === ascensao.getDate() && (mes - 1) === ascensao.getMonth()) return 'Feriado Municipal (Marinha Grande/Garcia)';
+  if (dia === corpoDeus.getDate() && (mes - 1) === corpoDeus.getMonth()) return 'Corpo de Deus';
+  return '';
+}
+
+function atualizarPreviewDiasAusencia_(idTipo, idIni, idFim, idBox) {
+  var box = document.getElementById(idBox);
+  if (!box) return;
+  var elT = document.getElementById(idTipo);
+  var el1 = document.getElementById(idIni);
+  var el2 = document.getElementById(idFim);
+  var tipo = elT ? String(elT.value || '') : '';
+  var v1 = el1 ? String(el1.value || '') : '';
+  var v2 = el2 ? String(el2.value || '') : '';
+  if (!v1 || !v2 || v2 < v1) { box.style.display = 'none'; box.innerHTML = ''; return; }
+
+  var d1 = new Date(v1 + 'T12:00:00');
+  var d2 = new Date(v2 + 'T12:00:00');
+  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) { box.style.display = 'none'; return; }
+
+  var ehFerias = /f[eé]rias|🏖/i.test(tipo);
+  var cal = 0, uteis = 0, feriados = [];
+  for (var dt = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate(), 12, 0, 0); dt <= d2; dt.setDate(dt.getDate() + 1)) {
+    cal++;
+    var fN = obterNomeFeriadoJs_(dt);
+    if (fN) {
+      feriados.push(String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + ' ' + fN);
+    } else if (dt.getDay() !== 0 && dt.getDay() !== 6) {
+      uteis++;
+    }
+  }
+
+  if (ehFerias) {
+    var extraFer = feriados.length ? ('<br>🇵🇹 Feriado(s) no período (não descontam): <b>' + esc(feriados.join(' · ')) + '</b>') : '';
+    box.innerHTML = '🏖️ Estimativa: <b>' + uteis + ' dia(s) útil(eis)</b> de férias <span style="opacity:.8;">(' + cal + ' dia(s) de calendário — fins de semana e feriados da filial não descontam)</span>' + extraFer;
+  } else {
+    box.innerHTML = '📅 Período selecionado: <b>' + cal + (cal === 1 ? ' dia' : ' dias') + '</b>';
+  }
+  box.style.display = 'block';
+}
+
 function aoMudarMotivo() {
   var tipo = document.getElementById('tipoFaltaFunc').value;
   var marker = document.getElementById('obsObrigatorio');
   var obsField = document.getElementById('obsFuncFalta');
-  if (!marker || !obsField) return;
-  if (tipo && tipo.indexOf('Outro Assunto') !== -1) { marker.style.display = 'inline'; obsField.placeholder = 'Descreva o assunto (obrigatório)...'; }
-  else { marker.style.display = 'none'; obsField.placeholder = 'Detalhes (opcional)...'; }
+  if (marker && obsField) {
+    if (tipo && tipo.indexOf('Outro Assunto') !== -1) { marker.style.display = 'inline'; obsField.placeholder = 'Descreva o assunto (obrigatório)...'; }
+    else { marker.style.display = 'none'; obsField.placeholder = 'Detalhes (opcional)...'; }
+  }
+  atualizarPreviewDiasAusencia_('tipoFaltaFunc', 'dataFaltaFuncInicio', 'dataFaltaFuncFim', 'previewDiasPedido');
 }
 function handleFileSelect(ev) {
   var files = ev.target.files;
@@ -3368,30 +3767,190 @@ function abrirCorrecaoRapida_(nomeColab, dataIso) {
   }, 150);
 }
 
-/* ═════════ ALERTAS EM TEMPO REAL NO BROWSER / DASHBOARD ═════════ */
+/* ═════════ ALERTAS EM TEMPO REAL NO DASHBOARD (SOM + AVISO VISUAL NO TOPO · 100% COMPATÍVEL COM APK) ═════════ */
 var _alertasBrowserAtivos = false;
 try { _alertasBrowserAtivos = (localStorage.getItem('PONTO_ALERTAS_BROWSER_V1') === '1'); } catch (eAl) {}
+var _audioCtxAlerta = null;
+
+function _obterAudioCtx_() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!_audioCtxAlerta) _audioCtxAlerta = new AC();
+    if (_audioCtxAlerta.state === 'suspended') _audioCtxAlerta.resume();
+    return _audioCtxAlerta;
+  } catch (e) { return null; }
+}
+
+function tocarSomAlerta_(categoria) {
+  try {
+    var ctx = _obterAudioCtx_();
+    if (!ctx) return;
+    var agora = ctx.currentTime;
+    var notas = categoria === 'pedido'
+      ? [659.25, 783.99, 1046.5]
+      : (categoria === 'saida' ? [659.25, 523.25] : [587.33, 880.0]);
+    notas.forEach(function(freq, idx) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, agora + idx * 0.11);
+      gain.gain.setValueAtTime(0.001, agora + idx * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.16, agora + idx * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, agora + idx * 0.11 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(agora + idx * 0.11);
+      osc.stop(agora + idx * 0.11 + 0.24);
+    });
+    /* Liberta o hardware de áudio logo após o som para nunca impedir o ecrã do smartphone de desligar */
+    setTimeout(function() {
+      try { if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') _audioCtxAlerta.suspend(); } catch (eS) {}
+    }, 550);
+  } catch (eSom) {}
+}
+
+function mostrarBannerAlertaVivo_(titulo, corpo, categoria, aoClicar) {
+  var stack = document.getElementById('liveAlertStack');
+  if (!stack) return;
+  var ico = categoria === 'pedido' ? '📩' : (categoria === 'entrada' ? '🟢' : (categoria === 'saida' ? '🔴' : '🔔'));
+  var el = document.createElement('div');
+  el.className = 'live-alert-toast ' + (categoria || 'info');
+  el.innerHTML =
+    '<div class="live-alert-ico">' + ico + '</div>' +
+    '<div class="live-alert-txt">' +
+      '<div class="live-alert-tit">' + esc(titulo) + '</div>' +
+      '<div class="live-alert-sub">' + esc(corpo) + '</div>' +
+    '</div>' +
+    '<button type="button" class="live-alert-close" aria-label="Fechar aviso">✕</button>';
+
+  var btnClose = el.querySelector('.live-alert-close');
+  function removerBanner_() {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  if (btnClose) {
+    btnClose.onclick = function(ev) {
+      ev.stopPropagation();
+      removerBanner_();
+    };
+  }
+  el.onclick = function() {
+    removerBanner_();
+    if (typeof aoClicar === 'function') aoClicar();
+  };
+
+  stack.appendChild(el);
+  while (stack.children.length > 3) {
+    stack.removeChild(stack.firstChild);
+  }
+  setTimeout(removerBanner_, 8500);
+}
 
 function atualizarBotaoAlertasUI_() {
-  var btn = document.getElementById('btnAtivarAlertasDash');
-  if (!btn) return;
-  if (_alertasBrowserAtivos) {
-    btn.classList.add('ativo');
-    btn.textContent = '🔔 Alertas ON';
-  } else {
-    btn.classList.remove('ativo');
-    btn.textContent = '🔔 Alertas';
+  ['btnAtivarAlertasDash', 'btnAtivarAlertasMenu'].forEach(function(idBtn) {
+    var btn = document.getElementById(idBtn);
+    if (!btn) return;
+    if (_alertasBrowserAtivos) {
+      btn.classList.add('ativo');
+      btn.textContent = '🔔 Alertas ON';
+    } else {
+      btn.classList.remove('ativo');
+      btn.textContent = '🔕 Alertas';
+    }
+  });
+}
+
+async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
+  var opts = {
+    body: corpo || '',
+    icon: './logo.png',
+    badge: './logo.png',
+    vibrate: [180, 80, 180],
+    tag: tagUnica || ('ponto-ba-' + Date.now()),
+    renotify: true,
+    data: { url: './' }
+  };
+
+  /* 1. Ponte nativa Android (caso o WebView da APK exponha interface JS) */
+  try {
+    var bridges = [window.Android, window.AndroidInterface, window.NativeAndroid];
+    for (var b = 0; b < bridges.length; b++) {
+      if (bridges[b] && typeof bridges[b].showNotification === 'function') {
+        bridges[b].showNotification(titulo, corpo);
+        return 'bridge';
+      }
+    }
+  } catch (eBr) {}
+
+  /* 2. Método oficial Android (Chrome / TWA / PWA / WebView com Service Worker) */
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      if ('serviceWorker' in navigator) {
+        var reg = await navigator.serviceWorker.getRegistration('./');
+        if (!reg) reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(titulo, opts);
+          return 'sw';
+        }
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({
+            type: 'SHOW_NOTIFICATION',
+            title: titulo,
+            body: corpo,
+            tag: opts.tag
+          });
+          return 'sw-msg';
+        }
+      }
+    } catch (eSwN) {}
+
+    /* 3. Fallback Desktop (Chrome/Edge/Firefox sem Service Worker ativo) */
+    try {
+      new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag });
+      return 'window';
+    } catch (eWinN) {}
+  }
+  return 'inapp';
+}
+
+function emitirAlertaDashboard_(titulo, corpo, categoria, aoClicar) {
+  if (!_alertasBrowserAtivos) return;
+  try { vibrarTecla_([60, 80, 60]); } catch (eV) {}
+  tocarSomAlerta_(categoria);
+  mostrarBannerAlertaVivo_(titulo, corpo, categoria, aoClicar);
+  enviarNotificacaoSistemaAndroid_(titulo, corpo, 'ponto-' + (categoria || 'info') + '-' + Date.now());
+}
+
+var _monitorAlertasTimer = null;
+function pararMonitorAlertasSessao_() {
+  if (_monitorAlertasTimer) {
+    clearInterval(_monitorAlertasTimer);
+    _monitorAlertasTimer = null;
   }
 }
 
-function emitirNotificacaoBrowser_(titulo, corpo) {
-  if (!_alertasBrowserAtivos) return;
-  try { vibrarTecla_([30, 50, 30]); } catch (eV) {}
-  try {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(titulo, { body: corpo, icon: './icon.svg', badge: './icon.svg' });
-    }
-  } catch (eN) {}
+function iniciarMonitorAlertasSessao_() {
+  pararMonitorAlertasSessao_();
+  if (!_alertasBrowserAtivos || (!tokenAdminSessao && !senhaAdminSessao)) return;
+  if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
+  _monitorAlertasTimer = setInterval(function() {
+    if (!_alertasBrowserAtivos || (!tokenAdminSessao && !senhaAdminSessao) || !navigator.onLine) return;
+    if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
+    /* Se o Dashboard estiver visível, o refresh do Dashboard já trata da atualização */
+    var dashEl = document.getElementById('admin-sub-dashboard');
+    if (dashEl && dashEl.style.display !== 'none' && !document.hidden) return;
+    var snapAnt = _dashSnapshotAtual || lerJsonSeguro(LS_DASH_SNAP, null);
+    chamarAPIJsonp(adminParams({ action: 'obterResumoHoje', forcar: '0' }), function(r) {
+      if (!r || !r.ok) return;
+      if (snapAnt) detetarNovidadesDashboard_(snapAnt, r);
+      _dashSnapshotAtual = r;
+      gravarJsonSeguro(LS_DASH_SNAP, r);
+      renderizarResumoInteligenteAdmin_(r);
+      if (dashEl && dashEl.style.display !== 'none') {
+        renderizarDashboardCompleto_(r, false);
+      }
+    });
+  }, 25000);
 }
 
 async function alternarAlertasBrowser_() {
@@ -3399,33 +3958,34 @@ async function alternarAlertasBrowser_() {
     _alertasBrowserAtivos = false;
     try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '0'); } catch (e) {}
     atualizarBotaoAlertasUI_();
+    pararMonitorAlertasSessao_();
+    iniciarAutoRefreshDashboard_();
+    mostrarBannerAlertaVivo_('Alertas Desativados', 'As notificações e avisos sonoros foram desligados.', 'info');
     return;
   }
-  if (!('Notification' in window)) {
-    mostrarPopup({
-      titulo: 'Alertas no Telemóvel',
-      icone: '🔔',
-      mensagem: 'Este WebView/navegador não suporta notificações diretas do browser.<br><br>Para receber alertas instantâneos mesmo com o ecrã bloqueado (sem alterar o APK), use o <b>Telegram</b> já ligado ou configure a app gratuita <b>ntfy</b> (veja o guia no README).',
-      tipo: 'aviso'
-    });
-    return;
+
+  _alertasBrowserAtivos = true;
+  try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '1'); } catch (e) {}
+  _obterAudioCtx_();
+  atualizarBotaoAlertasUI_();
+  iniciarMonitorAlertasSessao_();
+  iniciarAutoRefreshDashboard_();
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (eP) {}
   }
-  try {
-    var perm = Notification.permission;
-    if (perm === 'default') perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      _alertasBrowserAtivos = true;
-      try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '1'); } catch (e) {}
-      atualizarBotaoAlertasUI_();
-      emitirNotificacaoBrowser_('Balcão Agrícola · Ponto', 'Alertas em tempo real ativados neste dispositivo!');
-    } else {
-      mostrarPopup({
-        titulo: 'Permissão Bloqueada',
-        mensagem: 'Ative as notificações nas definições do navegador para este site, ou utilize Telegram / ntfy para alertas permanentes.',
-        tipo: 'aviso'
-      });
-    }
-  } catch (ePerm) {}
+
+  tocarSomAlerta_('info');
+  try { vibrarTecla_([60, 80, 60]); } catch (eV2) {}
+  var canalUsado = await enviarNotificacaoSistemaAndroid_(
+    'Balcão Agrícola · Alertas Ativos',
+    'Vai receber notificações aqui sempre que entrar uma picagem ou pedido novo.',
+    'ponto-teste-ativos'
+  );
+  var subMsg = (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge')
+    ? 'Notificação nativa da app enviada! Monitorização ativa a cada 25s (mesmo fora do Dashboard).'
+    : 'Avisos visuais e som ligados na app (atualização a cada 25s).';
+  mostrarBannerAlertaVivo_('Alertas Ativos', subMsg, 'info');
 }
 
 function detetarNovidadesDashboard_(anterior, novo) {
@@ -3434,15 +3994,21 @@ function detetarNovidadesDashboard_(anterior, novo) {
     var pAnt = anterior.totalPedidosPendentes || 0;
     var pNov = novo.totalPedidosPendentes || 0;
     if (pNov > pAnt) {
-      emitirNotificacaoBrowser_('📩 Novo Pedido de Ausência', 'Existem agora ' + pNov + ' pedido(s) pendente(s) para decisão.');
+      emitirAlertaDashboard_(
+        '📩 Novo Pedido de Ausência',
+        'Tem agora ' + pNov + ' pedido(s) pendente(s). Toque para abrir.',
+        'pedido',
+        function() { abrirSubModulo('pedidos'); carregarPedidosPendentes(); }
+      );
     }
     var mapaAnt = {};
     (anterior.employees || []).forEach(function(e) { mapaAnt[e.nome] = e.picagens; });
     (novo.employees || []).forEach(function(e) {
       if (mapaAnt[e.nome] !== undefined && mapaAnt[e.nome] !== e.picagens && e.picagens && e.picagens !== '—') {
-        emitirNotificacaoBrowser_(
+        emitirAlertaDashboard_(
           (e.aberto ? '🟢 Entrada · ' : '🔴 Saída · ') + e.nome,
-          'Picagens hoje: ' + e.picagens
+          'Picagens hoje: ' + e.picagens,
+          e.aberto ? 'entrada' : 'saida'
         );
       }
     });
@@ -3459,15 +4025,17 @@ function pararAutoRefreshDashboard_() {
 
 function iniciarAutoRefreshDashboard_() {
   pararAutoRefreshDashboard_();
+  if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
+  var intervaloMs = _alertasBrowserAtivos ? 25000 : 60000;
   _dashAutoRefreshTimer = setInterval(function() {
-    if (document.hidden) return;
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (!dashEl || dashEl.style.display === 'none') {
       pararAutoRefreshDashboard_();
       return;
     }
+    if (document.hidden || (!ehDispositivoPC_() && _emModoEcoIdle)) return;
     carregarDashboard(false, true);
-  }, 60000);
+  }, intervaloMs);
 }
 
 function setFiltroDashboard_(filtro) {
@@ -3508,6 +4076,12 @@ function renderizarDashboardCompleto_(r, ehCacheLocal) {
   var fBox = document.getElementById('dashFeriasAvisos');
   var avisoHtml = '';
 
+  if (Array.isArray(r.feriadosHoje) && r.feriadosHoje.length > 0) {
+    r.feriadosHoje.forEach(function(fh) {
+      avisoHtml += '<div class="smart-alert info"><div><b>🇵🇹 Feriado Hoje (' + esc(fh.ambito) + '):</b> ' + esc(fh.nome) + '</div></div>';
+    });
+  }
+
   if (turnosOntem.length > 0) {
     turnosOntem.forEach(function(tItem) {
       avisoHtml += '<div class="smart-alert danger">' +
@@ -3534,6 +4108,21 @@ function renderizarDashboardCompleto_(r, ehCacheLocal) {
   if (feriasAmanha.length > 0) {
     var nomesAmanha = feriasAmanha.map(function(f) { return f.nome; }).join(', ');
     avisoHtml += '<div class="smart-alert warn"><div><b>⏳ Entram de férias amanhã (' + feriasAmanha.length + '):</b> ' + esc(nomesAmanha) + '</div></div>';
+  }
+
+  if ((!r.feriadosHoje || r.feriadosHoje.length === 0) && (r.proximoFeriadoPataias || r.proximoFeriadoGarcia)) {
+    var pfP = r.proximoFeriadoPataias;
+    var pfG = r.proximoFeriadoGarcia;
+    if (pfP && pfG && pfP.data === pfG.data && pfP.nome === pfG.nome) {
+      avisoHtml += '<div class="smart-alert ok"><div><b>📅 Próximo feriado:</b> ' + esc(pfP.data) + ' (' + esc(pfP.diaSemana) + ') — ' + esc(pfP.nome) + '</div></div>';
+    } else {
+      var partesPf = [];
+      if (pfP) partesPf.push('Pataias: ' + pfP.data + ' (' + pfP.nome + ')');
+      if (pfG) partesPf.push('Garcia: ' + pfG.data + ' (' + pfG.nome + ')');
+      if (partesPf.length) {
+        avisoHtml += '<div class="smart-alert ok"><div><b>📅 Próximos feriados:</b> ' + esc(partesPf.join(' · ')) + '</div></div>';
+      }
+    }
   }
 
   if (fBox) fBox.innerHTML = avisoHtml;
@@ -3581,12 +4170,15 @@ function renderizarListaDashboard_() {
     var badgeTxt = e.aberto ? 'DENTRO' : (e.emFerias ? 'FÉRIAS' : (picLimpa === '—' ? 'AUSENTE' : 'FORA'));
     var ini = (e.nome || '?').trim().charAt(0).toUpperCase();
     var filialTag = e.filial ? ('<span class="dash-filial-tag">' + esc(e.filial) + '</span>') : '';
+    var feriasSaldoTag = (e.feriasPorGozar !== undefined && e.feriasPorGozar !== '' && Number(e.feriasPorGozar) > 0)
+      ? ('<span class="dash-ferias-tag" title="Saldo de férias por gozar">🏖️ ' + esc(e.feriasPorGozar) + 'd</span>')
+      : '';
 
     html += '<div class="dash-emp-row" style="background:' + cor + ';">' +
       '<div class="dash-emp-left">' +
         '<div class="dash-avatar">' + esc(ini) + '</div>' +
         '<div style="min-width:0;">' +
-          '<div class="dash-emp-name">' + esc(e.nome) + filialTag + '</div>' +
+          '<div class="dash-emp-name">' + esc(e.nome) + filialTag + feriasSaldoTag + '</div>' +
           '<div class="dash-emp-pics">' + esc(picLimpa) + '</div>' +
         '</div>' +
       '</div>' +
@@ -3916,9 +4508,12 @@ function responderPedido(id, decisao) {
     mostrarPopup({ titulo:'A Processar', mensagem:'A atualizar…', tipo:'processando' });
     chamarAPIJsonp(adminParams({ action: 'responderPedido', id: id, decisao: decisao, comentario: comentario }), function(r) {
       if (r && r.ok) {
-        var extraMsg = 'Notificação enviada ao colaborador.';
+        var extraMsg = 'Decisão registada e notificação enviada ao colaborador.';
         if (decisao === 'aprovar' && r.diasLancados > 0) {
-          extraMsg += '<br><br>🗓️ <b>' + r.diasLancados + ' dia(s)</b> lançados automaticamente na folha de ponto.';
+          extraMsg += '<br><br>🗓️ <b>' + r.diasLancados + ' dia(s)</b> lançado(s) automaticamente na folha de ponto.';
+        }
+        if (r.detalheIgnorados) {
+          extraMsg += '<br><br>ℹ️ Não descontados: <b>' + esc(r.detalheIgnorados) + '</b>.';
         }
         if (r.diasComPicagem && r.diasComPicagem.length > 0) {
           extraMsg += '<br><br>⚠️ Dias com picagens já existentes foram preservados: <b>' + esc(r.diasComPicagem.join(', ')) + '</b>.';
@@ -3948,7 +4543,11 @@ function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita) {
     forcarSobrescrita: forcarSobrescrita ? 'true' : 'false'
   }), function(r) {
     if (r && r.ok) {
-      mostrarPopup({ titulo:'Concluído', mensagem:'Registo lançado (' + r.count + ' dia(s)).', tipo:'sucesso', autoCloseMs: 4000 });
+      var msgLanc = 'Registo lançado com sucesso: <b>' + r.count + ' dia(s)</b> na folha de ponto.';
+      if (r.detalheIgnorados) {
+        msgLanc += '<br><br>ℹ️ Não descontados: <b>' + esc(r.detalheIgnorados) + '</b>.';
+      }
+      mostrarPopup({ titulo:'Lançamento Concluído', mensagem:msgLanc, tipo:'sucesso', autoCloseMs: 5500 });
       preCarregarResumoAdmin_();
     } else if (r && r.jaTemPicagens) {
       mostrarPopup({

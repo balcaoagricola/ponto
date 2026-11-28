@@ -61,13 +61,11 @@
       margin-bottom: 12px;
     }
     .brand-logo {
-      max-height: 48px;
+      max-height: 74px;
       width: auto;
-      max-width: 65%;
+      max-width: 220px;
+      height: auto;
       object-fit: contain;
-      image-rendering: -webkit-optimize-contrast;
-      filter: contrast(1.08) saturate(1.12);
-      mix-blend-mode: multiply;
     }
     .tag {
       display: inline-block;
@@ -213,7 +211,7 @@
     <div class="top-bar"></div>
     <div class="head">
       <div class="brand-row">
-        <img src="https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG=w1200" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG';}else{this.src='./icon.svg';}" class="brand-logo" alt="Balcão Agrícola" decoding="async" fetchpriority="high">
+        <img src="./logo.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1dgTBVH4Mv0nn4xwTRFC-5iRV5TJ2RQqG=w1200';}else{this.src='./icon.svg';}" class="brand-logo" alt="Balcão Agrícola · Gaspar &amp; Novo, Lda" decoding="async" fetchpriority="high">
         <div id="badgeAcao" class="tag encerrado">Pedido</div>
       </div>
       <h1 id="tituloPagina">A verificar pedido...</h1>
@@ -528,9 +526,12 @@
         if (r && r.ok) {
           var estFinal = r.estado || (acao === 'aprovar' ? 'Aprovado' : 'Recusado');
           guardarEstadoLocal(pedidoId, estFinal);
-          var descOk = 'A sua resposta foi registada com sucesso. Este pedido encontra-se agora encerrado.';
+          var descOk = 'A sua decisão foi registada com sucesso e o colaborador será notificado por email. Este pedido encontra-se agora encerrado.';
           if (acao === 'aprovar' && r.diasLancados > 0) {
-            descOk += ' Foram lançados automaticamente ' + r.diasLancados + ' dia(s) na folha do colaborador.';
+            descOk += ' Foram lançados automaticamente ' + r.diasLancados + ' dia(s) na folha de ponto.';
+          }
+          if (r.detalheIgnorados) {
+            descOk += ' (Não descontados: ' + r.detalheIgnorados + '.)';
           }
           if (r.diasComPicagem && r.diasComPicagem.length > 0) {
             descOk += ' Aviso: dias com picagens já registadas foram preservados (' + r.diasComPicagem.join(', ') + ').';
