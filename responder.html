@@ -481,20 +481,23 @@
       var cbName = 'cb_gh_' + Math.random().toString(36).substring(2, 10);
       var s = document.createElement('script');
       var done = false;
+      var ehLeitura = (params && params.action === 'obterDetalhePedido');
       function finalizar(data) {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        delete window[cbName];
+        try { delete window[cbName]; } catch (eD) { window[cbName] = undefined; }
         if (s.parentNode) s.remove();
-        var transitorio = data && !data.ok && /servidor ocupado|sem resposta|erro de ligação/i.test(String(data.erro || ''));
-        if (transitorio && tent < 2) {
-          setTimeout(function() { chamarJsonp(params, cb, tent + 1); }, 500 + tent * 600);
+        var errTxt = String((data && data.erro) || '');
+        var ehOcupadoOuRede = data && !data.ok && /servidor ocupado|erro de ligação/i.test(errTxt);
+        var ehTimeout = data && !data.ok && /sem resposta/i.test(errTxt);
+        if ((ehOcupadoOuRede || (ehTimeout && ehLeitura)) && tent < 2) {
+          setTimeout(function() { chamarJsonp(params, cb, tent + 1); }, 600 + tent * 700);
           return;
         }
         if (cb) cb(data);
       }
-      var timer = setTimeout(function() { finalizar({ ok: false, erro: 'Sem resposta do servidor.' }); }, 30000);
+      var timer = setTimeout(function() { finalizar({ ok: false, erro: 'Sem resposta do servidor.' }); }, 45000);
       window[cbName] = function(data) { finalizar(data); };
       var url = APP_SCRIPT_URL + '?';
       for (var k in params) {

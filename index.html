@@ -2690,21 +2690,46 @@ function _fetchIpRapido_(url, timeoutMs) {
 }
 
 var _ipCacheSession = '';
+var _ACOES_SOMENTE_LEITURA_ = {
+  obterFuncionarios: true,
+  obterResumoHoje: true,
+  obterPedidos: true,
+  listarPicagens: true,
+  obterNotaDia: true,
+  obterDetalhePedido: true,
+  obterUploadFile: true,
+  obterEstadoPdf: true,
+  verificarSenha: true
+};
+
+function _obterTimeoutAcaoMs_(action) {
+  var a = String(action || '');
+  if (a === 'gerarPdf' || a === 'gerarPdfJsonp') return 75000;
+  if (_ACOES_SOMENTE_LEITURA_[a] && a !== 'obterResumoHoje' && a !== 'obterPedidos') return 25000;
+  return 45000;
+}
+
 function chamarAPIJsonp(params, cb, tentativa) {
   var tent = tentativa || 0;
   if (!navigator.onLine) { if (cb) cb({ ok: false, erro: 'Sem ligação à internet' }); return; }
   var cloneParams = Object.assign({}, params);
+  var acao = String(cloneParams.action || '');
+  var timeoutMs = _obterTimeoutAcaoMs_(acao);
+  var podeRetentarTimeout = !!(_ACOES_SOMENTE_LEITURA_[acao] || cloneParams.idUnico || cloneParams.jobId);
 
   function executar_() {
     enviar(cloneParams, function(resp) {
-      var ehTransitorio = resp && !resp.ok && /servidor ocupado|não respondeu|não foi possível contactar/i.test(String(resp.erro || ''));
-      if (ehTransitorio && tent < 2) {
-        var esperaMs = (tent === 0 ? 450 : 1100) + Math.floor(Math.random() * 250);
+      var errTxt = String((resp && resp.erro) || '');
+      var ehOcupadoOuRede = resp && !resp.ok && /servidor ocupado|não foi possível contactar/i.test(errTxt);
+      var ehTimeout = resp && !resp.ok && (resp.timeout === true || /não respondeu|demorou demasiado/i.test(errTxt));
+      var deveRetentar = ehOcupadoOuRede || (ehTimeout && podeRetentarTimeout && acao !== 'gerarPdf' && acao !== 'gerarPdfJsonp');
+      if (deveRetentar && tent < 2) {
+        var esperaMs = (tent === 0 ? 550 : 1250) + Math.floor(Math.random() * 250);
         setTimeout(function() { chamarAPIJsonp(params, cb, tent + 1); }, esperaMs);
         return;
       }
       if (cb) cb(resp);
-    });
+    }, timeoutMs);
   }
 
   if (_ipCacheSession) {
@@ -2719,29 +2744,32 @@ function chamarAPIJsonp(params, cb, tentativa) {
   });
 }
 
-function enviar(params, cb) {
+function enviar(params, cb, timeoutMs) {
   var nome = "cb_" + Math.random().toString(36).substring(2,10);
   var s = document.createElement('script');
-  var to = setTimeout(function(){
-    delete window[nome];
-    if(s.parentNode) s.remove();
-    if (cb) cb({ ok: false, erro: 'O servidor não respondeu.' });
-  }, 16000);
-  window[nome] = function(d){
+  var done = false;
+  var limMs = timeoutMs || 45000;
+  function terminar_(res) {
+    if (done) return;
+    done = true;
     clearTimeout(to);
-    delete window[nome];
-    if(s.parentNode) s.remove();
-    if(cb) cb(d);
+    try { delete window[nome]; } catch (eDel) { window[nome] = undefined; }
+    if (s.parentNode) s.remove();
+    if (cb) cb(res);
+  }
+  var to = setTimeout(function(){
+    terminar_({ ok: false, timeout: true, erro: 'O servidor demorou demasiado tempo a responder.' });
+  }, limMs);
+  window[nome] = function(d){
+    terminar_(d);
   };
   var url = APP_SCRIPT_URL + "?";
   for (var k in params) if (params.hasOwnProperty(k)) url += encodeURIComponent(k) + "=" + encodeURIComponent(params[k]) + "&";
+  url += "_nocache=" + encodeURIComponent(Date.now() + "_" + Math.random().toString(36).substring(2, 6)) + "&";
   url += "callback=" + nome;
   s.src = url;
   s.onerror = function(){
-    clearTimeout(to);
-    delete window[nome];
-    if(s.parentNode) s.remove();
-    if (cb) cb({ ok: false, erro: 'Não foi possível contactar o servidor.' });
+    terminar_({ ok: false, erro: 'Não foi possível contactar o servidor.' });
   };
   document.body.appendChild(s);
 }
@@ -4579,9 +4607,9 @@ function renderizarListaDashboard_() {
       var horasSo = picLimpa.split('·').map(function(s){ return s.trim(); }).filter(function(s){ return /^\d{1,2}:\d{2}$/.test(s); });
       picLimpa = horasSo.length ? horasSo.join(' · ') : '—';
     }
-    var cor = e.aberto ? '#f0fdf4' : (e.emFerias ? '#f0f9ff' : (picLimpa === '—' ? '#fef2f2' : 'var(--surface-2)'));
-    var badgeCor = e.aberto ? 'var(--success)' : (e.emFerias ? '#0284c7' : (picLimpa === '—' ? 'var(--danger)' : 'var(--text-muted)'));
-    var badgeTxt = e.aberto ? 'DENTRO' : (e.emFerias ? 'FÉRIAS' : (picLimpa === '—' ? 'AUSENTE' : 'FORA'));
+    var cor = e.aberto ? '#f0fdf4' : (e.emFerias ? '#f0f9ff' : (picLimpa === '—' ? (e.turnoSabado ? '#fffbeb' : '#fef2f2') : 'var(--surface-2)'));
+    var badgeCor = e.aberto ? 'var(--success)' : (e.emFerias ? '#0284c7' : (picLimpa === '—' ? (e.turnoSabado ? '#d97706' : 'var(--danger)') : 'var(--text-muted)'));
+    var badgeTxt = e.aberto ? 'DENTRO' : (e.emFerias ? 'FÉRIAS' : (picLimpa === '—' ? (e.turnoSabado ? 'TURNO SÁB' : 'AUSENTE') : 'FORA'));
     var ini = (e.nome || '?').trim().charAt(0).toUpperCase();
     var filialTag = e.filial ? ('<span class="dash-filial-tag">' + esc(e.filial) + '</span>') : '';
     var feriasSaldoTag = (e.feriasPorGozar !== undefined && e.feriasPorGozar !== '' && Number(e.feriasPorGozar) > 0)
@@ -5217,16 +5245,92 @@ function submeterNotaDiaAdmin() {
   });
 }
 
+var _exportandoPdf = false;
+var _pdfPollTimer = null;
+
+function _pararPollPdf_() {
+  if (_pdfPollTimer) { clearTimeout(_pdfPollTimer); _pdfPollTimer = null; }
+  _exportandoPdf = false;
+}
+
+function _acompanharEstadoPdf_(jobId, inicioMs, emailPrevisto) {
+  var decorrido = Date.now() - inicioMs;
+  if (decorrido > 240000) {
+    _pararPollPdf_();
+    mostrarPopup({
+      titulo: 'Exportação em Curso no Servidor',
+      mensagem: 'O servidor continua a finalizar a geração dos PDFs e enviará tudo por email' + (emailPrevisto ? (' para <b>' + esc(emailPrevisto) + '</b>') : '') + ' assim que concluir.',
+      tipo: 'sucesso'
+    });
+    return;
+  }
+  chamarAPIJsonp(adminParams({ action: 'obterEstadoPdf', jobId: jobId }), function(st) {
+    if (!st || !st.ok) {
+      _pdfPollTimer = setTimeout(function() { _acompanharEstadoPdf_(jobId, inicioMs, emailPrevisto); }, 3000);
+      return;
+    }
+    if (st.estado === 'concluido') {
+      _pararPollPdf_();
+      var destTxt = st.emailDestino ? (' para <b>' + esc(st.emailDestino) + '</b>') : '';
+      mostrarPopup({
+        titulo: 'Concluído',
+        mensagem: 'PDF enviado por email' + destTxt + ' (<b>' + (st.quantidade || 0) + ' ficheiro(s)</b>).',
+        tipo: 'sucesso'
+      });
+      return;
+    }
+    if (st.estado === 'erro') {
+      _pararPollPdf_();
+      mostrarPopup({ titulo: 'Erro', mensagem: esc(st.erro || 'Não foi possível gerar o PDF.'), tipo: 'erro' });
+      return;
+    }
+    var txtProg = st.progresso || 'A gerar PDFs no servidor...';
+    var bodyEl = document.getElementById('toastBody');
+    if (bodyEl && document.getElementById('toastOverlay').style.display !== 'none') {
+      bodyEl.innerHTML = esc(txtProg) + '<br><span style="font-size:0.78rem; color:var(--text-muted);">Não precisa de repetir — o servidor está a processar.</span>';
+    }
+    _pdfPollTimer = setTimeout(function() { _acompanharEstadoPdf_(jobId, inicioMs, st.emailDestino || emailPrevisto); }, 2500);
+  });
+}
+
 function exportarRelatorioPDF() {
+  if (_exportandoPdf) return;
   var n = document.getElementById('selecaoFuncionario').value;
   var d1 = document.getElementById('dataInicio').value;
   var d2 = document.getElementById('dataFim').value;
   if (!n || !d1 || !d2) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha tudo.', tipo:'erro' }); return; }
   if (d2 < d1) { mostrarPopup({ titulo:'Datas Inválidas', mensagem:'A data final não pode ser anterior à data inicial.', tipo:'erro' }); return; }
-  mostrarPopup({ titulo:'A Exportar', mensagem:'A gerar PDF...', tipo:'processando' });
-  chamarAPIJsonp(adminParams({ action:'gerarPdf', nome:n, ini:d1, fim:d2 }), function(r) {
-    if (r && r.ok) mostrarPopup({ titulo:'Concluído', mensagem:'PDF enviado por email (' + r.quantidade + ' ficheiro(s)).', tipo:'sucesso' });
-    else mostrarPopup({ titulo:'Erro', mensagem:esc((r && r.erro) || 'Erro'), tipo:'erro' });
+
+  _exportandoPdf = true;
+  var pdfJobId = 'PDFJOB_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  var inicioMs = Date.now();
+  mostrarPopup({
+    titulo: 'A Exportar',
+    mensagem: (n === 'TODOS') ? 'A iniciar geração de PDFs de todos os colaboradores...' : ('A gerar PDF de <b>' + esc(n) + '</b>...'),
+    tipo: 'processando'
+  });
+
+  chamarAPIJsonp(adminParams({ action: 'gerarPdf', nome: n, ini: d1, fim: d2, jobId: pdfJobId }), function(r) {
+    if (r && r.ok) {
+      if (r.assincrono) {
+        var msgAssinc = 'A gerar PDFs no servidor (' + (r.total || 'vários') + ' colaboradores)...<br><span style="font-size:0.78rem; color:var(--text-muted);">A acompanhar progresso em tempo real.</span>';
+        var bodyEl = document.getElementById('toastBody');
+        if (bodyEl) bodyEl.innerHTML = msgAssinc;
+        _pdfPollTimer = setTimeout(function() { _acompanharEstadoPdf_(r.jobId || pdfJobId, inicioMs, r.emailDestino || ''); }, 2200);
+        return;
+      }
+      _pararPollPdf_();
+      var destOk = r.emailDestino ? (' para <b>' + esc(r.emailDestino) + '</b>') : '';
+      mostrarPopup({ titulo: 'Concluído', mensagem: 'PDF enviado por email' + destOk + ' (<b>' + (r.quantidade || 0) + ' ficheiro(s)</b>).', tipo: 'sucesso' });
+    } else if (r && (r.timeout || /não respondeu|demorou demasiado/i.test(String(r.erro || '')))) {
+      /* O servidor provavelmente ainda está a concluir ou já enviou — confirma o estado real antes de dar erro! */
+      var bodyEl2 = document.getElementById('toastBody');
+      if (bodyEl2) bodyEl2.innerHTML = 'O servidor ainda está a finalizar o PDF...<br><span style="font-size:0.78rem; color:var(--text-muted);">A confirmar entrega do ficheiro...</span>';
+      _pdfPollTimer = setTimeout(function() { _acompanharEstadoPdf_(pdfJobId, inicioMs, ''); }, 2000);
+    } else {
+      _pararPollPdf_();
+      mostrarPopup({ titulo: 'Erro', mensagem: esc((r && r.erro) || 'Erro ao gerar PDF.'), tipo: 'erro' });
+    }
   });
 }
 
