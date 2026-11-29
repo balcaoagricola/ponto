@@ -2735,6 +2735,7 @@ document.addEventListener('visibilitychange', function() {
     atualizarEstadoRedeUI_();
     if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) {
       iniciarMonitorAlertasSessao_();
+      setTimeout(function() { _executarPollAlertas_(false); }, 800);
     }
     if (navigator.onLine && (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0)) {
       sincronizarFilaOffline();
@@ -4458,7 +4459,12 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
     try {
       if ('serviceWorker' in navigator) {
         var reg = await navigator.serviceWorker.getRegistration('./');
-        if (!reg) reg = await navigator.serviceWorker.ready;
+        if (!reg) {
+          reg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(function(resolve) { setTimeout(function() { resolve(null); }, 2000); })
+          ]);
+        }
         if (reg && typeof reg.showNotification === 'function') {
           await reg.showNotification(titulo, opts);
           return 'sw';

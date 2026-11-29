@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ponto-balcao-agricola-v12.21';
+const CACHE_NAME = 'ponto-balcao-agricola-v12.22';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,13 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_ASSETS.map((url) =>
+            cache.add(url).catch(() => {})
+          )
+        )
+      )
       .catch(() => {})
   );
   self.skipWaiting();
@@ -33,8 +39,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const urlStr = event.request.url || '';
+  if (!urlStr.startsWith('http')) return;
   if (
     urlStr.includes('script.google.com') ||
+    urlStr.includes('script.googleusercontent.com') ||
     urlStr.includes('api.ipify.org') ||
     urlStr.includes('ipwho.is') ||
     urlStr.includes('callback=') ||
@@ -58,7 +66,16 @@ self.addEventListener('fetch', (event) => {
         caches.match(event.request).then((cached) => {
           if (cached) return cached;
           if (event.request.mode === 'navigate') {
-            return caches.match('./index.html') || caches.match('./');
+            return caches.match('./index.html').then((idx) => {
+              if (idx) return idx;
+              return caches.match('./').then((root) =>
+                root || new Response('Sem ligação à internet.', {
+                  status: 503,
+                  statusText: 'Offline',
+                  headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+                })
+              );
+            });
           }
           return new Response('', { status: 503, statusText: 'Offline' });
         })
@@ -81,7 +98,12 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('message', (event) => {
   const data = event && event.data;
-  if (data && data.type === 'SHOW_NOTIFICATION' && self.registration && self.registration.showNotification) {
+  if (!data) return;
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type === 'SHOW_NOTIFICATION' && self.registration && self.registration.showNotification) {
     event.waitUntil(
       self.registration.showNotification(data.title || 'Balcão Agrícola · Ponto', {
         body: data.body || '',
