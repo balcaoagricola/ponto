@@ -1,4 +1,13 @@
-const CACHE_NAME = 'ponto-balcao-agricola-v12.25';
+/**
+ * ============================================================================
+ * SERVICE WORKER — SISTEMA DIGITAL DE REGISTO DE PONTO
+ * Entidade : Balcão Agrícola de Gaspar & Novo, Lda
+ * Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
+ * Objetivo : Cache offline resiliente (Network-First), notificações de gestão
+ *            e compatibilidade total com PC, Tablet, Smartphone e APK.
+ * ============================================================================
+ */
+const CACHE_NAME = 'ponto-balcao-agricola-v12.26';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
