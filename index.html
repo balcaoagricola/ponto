@@ -165,12 +165,12 @@
       -webkit-font-smoothing: antialiased;
     }
     .header h1 {
-      font-size: 0.58rem;
+      font-size: 0.80rem;
       font-weight: 800;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-top: 4px;
+      margin-top: 6px;
       line-height: 1.2;
       text-align: center;
       width: 100%;
@@ -241,15 +241,12 @@
       border-radius: 50%;
       background: #16a34a;
       opacity: 0.32;
-      animation: pulseGps 2s infinite ease-out;
+      opacity: 0.28;
+      transform: scale(1.65);
     }
     .gps-pulse-dot.offline { background: var(--danger); }
-    .gps-pulse-dot.offline::after { background: var(--danger); animation: none; }
-    body.eco-idle .gps-pulse-dot::after { animation: none; opacity: 0; }
-    @keyframes pulseGps {
-      0% { transform: scale(0.8); opacity: 0.55; }
-      100% { transform: scale(2.4); opacity: 0; }
-    }
+    .gps-pulse-dot.offline::after { background: var(--danger); opacity: 0.25; }
+    body.eco-idle .gps-pulse-dot::after { opacity: 0; }
 
     #offlineBadge { margin-top: 10px; display: none; }
     #offlineBadge .badge-off-box {
@@ -1965,8 +1962,7 @@
       <div class="camera-title">📷 Tirar Fotografia</div>
       <button class="camera-close" onclick="fecharCamera()" type="button" aria-label="Fechar câmara">✕</button>
     </div>
-    <div class="camera-video-wrapper">
-      <video id="cameraVideo" playsinline muted></video>
+    <div class="camera-video-wrapper" id="cameraVideoWrapper">
       <div id="cameraStatus" class="camera-status">A iniciar câmara...</div>
     </div>
     <div class="camera-actions">
@@ -2557,64 +2553,39 @@ var _ecoIdleTimer = null;
 var _emModoEcoIdle = false;
 
 function atualizarRelogio_() {
-  var a = new Date();
-  var modoMinutoEco = (!ehDispositivoPC_() && _emModoEcoIdle);
-  var h = modoMinutoEco
-    ? (String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0'))
-    : (String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0'));
-  var et = document.getElementById('liveClockTime');
-  if (et && et.textContent !== h) et.textContent = h;
-  var chaveDia = a.getFullYear() + '-' + a.getMonth() + '-' + a.getDate();
-  if (chaveDia !== _ultimaDataRelogio) {
-    _ultimaDataRelogio = chaveDia;
-    var m = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
-    var ed = document.getElementById('liveClockDate');
-    if (ed) ed.textContent = String(a.getDate()).padStart(2,'0') + ' ' + m[a.getMonth()] + ' ' + a.getFullYear();
-  }
-}
-
-function _agendarProximoTickRelogio_() {
-  if (_relogioTimer) {
-    clearTimeout(_relogioTimer);
-    _relogioTimer = null;
-  }
-  if (document.hidden) return;
-  var modoMinutoEco = (!ehDispositivoPC_() && _emModoEcoIdle);
-  var atraso;
-  if (modoMinutoEco) {
-    /* Em modo eco no smartphone/APK: atualiza só na viragem do minuto (sem repaints por segundo) para o Android desligar o ecrã normalmente */
-    atraso = 60050 - (Date.now() % 60000);
-    if (atraso < 500 || atraso > 60500) atraso = 60000;
-  } else {
-    atraso = 1005 - (Date.now() % 1000);
-    if (atraso < 50 || atraso > 1050) atraso = 1000;
-  }
-  _relogioTimer = setTimeout(function() {
-    _relogioTimer = null;
-    if (document.hidden) return;
-    atualizarRelogio_();
-    _agendarProximoTickRelogio_();
-  }, atraso);
+  try {
+    if (document.visibilityState === 'hidden') return;
+    var a = new Date();
+    var h = String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0');
+    var et = document.getElementById('liveClockTime');
+    if (et && et.textContent !== h) et.textContent = h;
+    var chaveDia = a.getFullYear() + '-' + a.getMonth() + '-' + a.getDate();
+    if (chaveDia !== _ultimaDataRelogio) {
+      _ultimaDataRelogio = chaveDia;
+      var m = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+      var ed = document.getElementById('liveClockDate');
+      if (ed) ed.textContent = String(a.getDate()).padStart(2,'0') + ' ' + m[a.getMonth()] + ' ' + a.getFullYear();
+    }
+  } catch (eClk) {}
 }
 
 function iniciarRelogio() {
   atualizarRelogio_();
-  _agendarProximoTickRelogio_();
+  /* setInterval único e inquebrável: nunca morre nem bloqueia na APK/Android WebView; salta automaticamente quando o ecrã apaga */
+  if (!_relogioTimer) {
+    _relogioTimer = setInterval(atualizarRelogio_, 1000);
+  }
 }
 
 function pausarRelogio_() {
-  if (_relogioTimer) {
-    clearTimeout(_relogioTimer);
-    _relogioTimer = null;
-  }
+  /* Mantém o intervalo em modo passivo (atualizarRelogio_ ignora ticks quando document.visibilityState === 'hidden'), evitando qualquer bloqueio ao regressar na APK */
 }
 
 function entrarModoEcoIdleSmartphone_() {
   if (ehDispositivoPC_() || _emModoEcoIdle) return;
   _emModoEcoIdle = true;
   document.body.classList.add('eco-idle');
-  /* Transita suavemente para HH:MM (atualizado ao minuto, sem repaints/segundo) e liberta animações/áudio/câmara para o Android/APK desligar o ecrã */
-  iniciarRelogio();
+  /* Liberta câmara, áudio e polls desnecessários para o Android/APK desligar o ecrã normalmente — sem nunca bloquear o relógio */
   if (!_alertasBrowserAtivos) {
     pararAutoRefreshDashboard_();
   }
@@ -2627,18 +2598,16 @@ function entrarModoEcoIdleSmartphone_() {
 
 function registarAtividadeUtilizador_() {
   if (ehDispositivoPC_()) return;
-  var saiuDeEco = false;
   if (_emModoEcoIdle) {
     _emModoEcoIdle = false;
-    saiuDeEco = true;
     document.body.classList.remove('eco-idle');
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (dashEl && dashEl.style.display !== 'none') iniciarAutoRefreshDashboard_();
     if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
   }
-  if ((saiuDeEco || !_relogioTimer) && !document.hidden) iniciarRelogio();
+  if (!document.hidden) iniciarRelogio();
   if (_ecoIdleTimer) clearTimeout(_ecoIdleTimer);
-  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 90000);
+  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 45000);
 }
 
 function iniciarGestaoBateriaSmartphone_() {
@@ -3679,13 +3648,25 @@ var _cameraFacingMode = 'environment';
 
 async function abrirCamera() {
   var modal = document.getElementById('cameraModal');
-  var video = document.getElementById('cameraVideo');
+  var wrap = document.getElementById('cameraVideoWrapper');
   var status = document.getElementById('cameraStatus');
   var btnCapture = document.getElementById('cameraBtnCapturar');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     document.getElementById('cameraInputFalta').click();
     return;
+  }
+
+  /* Cria <video> apenas enquanto a câmara está aberta (evita wake-lock de ecrã no Android WebView/APK em repouso) */
+  var video = document.getElementById('cameraVideo');
+  if (!video && wrap) {
+    video = document.createElement('video');
+    video.id = 'cameraVideo';
+    video.playsInline = true;
+    video.muted = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('muted', '');
+    wrap.insertBefore(video, status || null);
   }
 
   modal.classList.add('active');
@@ -3750,7 +3731,11 @@ function fecharCamera() {
   if (modal) modal.classList.remove('active');
   if (_cameraStream) { _cameraStream.getTracks().forEach(function(t){ t.stop(); }); _cameraStream = null; }
   var video = document.getElementById('cameraVideo');
-  if (video) video.srcObject = null;
+  if (video) {
+    try { video.pause(); } catch (eVp) {}
+    video.srcObject = null;
+    if (video.parentNode) video.parentNode.removeChild(video);
+  }
   var btnCapture = document.getElementById('cameraBtnCapturar');
   if (btnCapture) { btnCapture.disabled = false; btnCapture.innerText = '📸 Capturar'; }
 }
