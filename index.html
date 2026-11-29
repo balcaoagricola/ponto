@@ -2001,21 +2001,44 @@ function obterUltimoGpsValido_(maxIdadeMs) {
   if ((Date.now() - g.ts) > (maxIdadeMs || 600000)) return null;
   return { lat: Number(g.lat), lon: Number(g.lon) };
 }
+var _gpsPreWarmPromise = null;
 function preAquecerGpsSmartphone_() {
-  if (ehDispositivoPC_()) return;
+  if (ehDispositivoPC_()) return null;
+  if (_gpsPreWarmPromise) return _gpsPreWarmPromise;
+  var jaFresco = obterUltimoGpsValido_(45000);
+  if (jaFresco) return Promise.resolve(jaFresco);
   try {
     if (navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
-      navigator.geolocation.getCurrentPosition(
-        function(p) {
-          if (p && p.coords && p.coords.latitude && p.coords.longitude) {
-            guardarUltimoGps_(p.coords.latitude, p.coords.longitude);
-          }
-        },
-        function() {},
-        { enableHighAccuracy: false, timeout: 4000, maximumAge: 180000 }
-      );
+      _gpsPreWarmPromise = new Promise(function(resolve) {
+        var done = false;
+        var t = setTimeout(function() { if (!done) { done = true; _gpsPreWarmPromise = null; resolve(null); } }, 3200);
+        try {
+          navigator.geolocation.getCurrentPosition(
+            function(p) {
+              if (!done) {
+                done = true;
+                clearTimeout(t);
+                _gpsPreWarmPromise = null;
+                if (p && p.coords && p.coords.latitude && p.coords.longitude) {
+                  var coords = { lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0 };
+                  guardarUltimoGps_(coords.lat, coords.lon);
+                  resolve(coords);
+                } else {
+                  resolve(null);
+                }
+              }
+            },
+            function() { if (!done) { done = true; clearTimeout(t); _gpsPreWarmPromise = null; resolve(null); } },
+            { enableHighAccuracy: false, timeout: 3000, maximumAge: 60000 }
+          );
+        } catch (eG) {
+          if (!done) { done = true; clearTimeout(t); _gpsPreWarmPromise = null; resolve(null); }
+        }
+      });
+      return _gpsPreWarmPromise;
     }
   } catch (e) {}
+  return null;
 }
 
 function adminParams(base) {
@@ -2469,27 +2492,49 @@ async function restaurarDadosOfflineDoIdb_() {
   } catch (e) {}
 }
 
-function atualizarRelogio_() {
-  var a = new Date();
-  var h = String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0');
-  var m = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
-  var et = document.getElementById('liveClockTime'); if (et) et.innerText = h;
-  var ed = document.getElementById('liveClockDate'); if (ed) ed.innerText = String(a.getDate()).padStart(2,'0') + ' ' + m[a.getMonth()] + ' ' + a.getFullYear();
-}
-
 var _relogioTimer = null;
+var _ultimaDataRelogio = '';
 var _ecoIdleTimer = null;
 var _emModoEcoIdle = false;
 
+function atualizarRelogio_() {
+  var a = new Date();
+  var h = String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0');
+  var et = document.getElementById('liveClockTime');
+  if (et && et.textContent !== h) et.textContent = h;
+  var chaveDia = a.getFullYear() + '-' + a.getMonth() + '-' + a.getDate();
+  if (chaveDia !== _ultimaDataRelogio) {
+    _ultimaDataRelogio = chaveDia;
+    var m = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+    var ed = document.getElementById('liveClockDate');
+    if (ed) ed.textContent = String(a.getDate()).padStart(2,'0') + ' ' + m[a.getMonth()] + ' ' + a.getFullYear();
+  }
+}
+
+function _agendarProximoTickRelogio_() {
+  if (_relogioTimer) {
+    clearTimeout(_relogioTimer);
+    _relogioTimer = null;
+  }
+  if (document.hidden) return;
+  var atraso = 1005 - (Date.now() % 1000);
+  if (atraso < 50 || atraso > 1050) atraso = 1000;
+  _relogioTimer = setTimeout(function() {
+    _relogioTimer = null;
+    if (document.hidden) return;
+    atualizarRelogio_();
+    _agendarProximoTickRelogio_();
+  }, atraso);
+}
+
 function iniciarRelogio() {
   atualizarRelogio_();
-  if (_relogioTimer) clearInterval(_relogioTimer);
-  _relogioTimer = setInterval(atualizarRelogio_, 1000);
+  _agendarProximoTickRelogio_();
 }
 
 function pausarRelogio_() {
   if (_relogioTimer) {
-    clearInterval(_relogioTimer);
+    clearTimeout(_relogioTimer);
     _relogioTimer = null;
   }
 }
@@ -2498,7 +2543,7 @@ function entrarModoEcoIdleSmartphone_() {
   if (ehDispositivoPC_() || _emModoEcoIdle) return;
   _emModoEcoIdle = true;
   document.body.classList.add('eco-idle');
-  pausarRelogio_();
+  /* O relógio NUNCA é pausado enquanto o ecrã está visível — apenas pausamos polling pesado e áudio em idle */
   pararAutoRefreshDashboard_();
   pararMonitorAlertasSessao_();
   if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
@@ -2511,13 +2556,13 @@ function registarAtividadeUtilizador_() {
   if (_emModoEcoIdle) {
     _emModoEcoIdle = false;
     document.body.classList.remove('eco-idle');
-    iniciarRelogio();
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (dashEl && dashEl.style.display !== 'none') iniciarAutoRefreshDashboard_();
     if (_alertasBrowserAtivos && (tokenAdminSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
   }
+  if (!_relogioTimer && !document.hidden) iniciarRelogio();
   if (_ecoIdleTimer) clearTimeout(_ecoIdleTimer);
-  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 45000);
+  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 90000);
 }
 
 function iniciarGestaoBateriaSmartphone_() {
@@ -2527,6 +2572,11 @@ function iniciarGestaoBateriaSmartphone_() {
   });
   registarAtividadeUtilizador_();
 }
+
+/* Arranca o relógio imediatamente assim que o DOM está pronto (sem mostrar --:--:-- à espera de imagens) */
+document.addEventListener('DOMContentLoaded', function() {
+  iniciarRelogio();
+});
 
 function atualizarEstadoRedeUI_() {
   var g = document.getElementById('gpsIndicator');
@@ -2607,11 +2657,16 @@ window.addEventListener('load', async function() {
   var fy = document.getElementById('footerYear');
   if (fy) fy.textContent = String(Math.max(2027, new Date().getFullYear()));
 
-  // Pré-aquecer IP em segundo plano (GPS no smartphone só liga ao começar a digitar o PIN para poupar bateria)
+  // Pré-aquecer IP em segundo plano; no smartphone pré-aquece GPS só se a permissão já estiver concedida
   if (navigator.onLine) {
     _fetchIpRapido_('https://api.ipify.org?format=json', 1200).then(function(ip0) {
       if (ip0) _ipCacheSession = ip0;
     });
+  }
+  if (!ehDispositivoPC_() && navigator.permissions && typeof navigator.permissions.query === 'function') {
+    navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
+      if (st && st.state === 'granted') preAquecerGpsSmartphone_();
+    }).catch(function(){});
   }
 
   await restaurarDadosOfflineDoIdb_();
@@ -2664,6 +2719,13 @@ document.addEventListener('visibilitychange', function() {
     }
   }
 });
+window.addEventListener('pageshow', function() {
+  iniciarRelogio();
+  atualizarEstadoRedeUI_();
+});
+window.addEventListener('focus', function() {
+  if (!document.hidden) iniciarRelogio();
+});
 window.addEventListener('online', async function(){ atualizarEstadoRedeUI_(); await restaurarDadosOfflineDoIdb_(); setTimeout(function(){ sincronizarFilaOffline(); sincronizarPedidosOffline(); }, 1000); atualizarBadgeOffline(); });
 window.addEventListener('offline', async function(){ atualizarEstadoRedeUI_(); await restaurarDadosOfflineDoIdb_(); atualizarBadgeOffline(); });
 
@@ -2706,8 +2768,9 @@ var _ACOES_SOMENTE_LEITURA_ = {
 function _obterTimeoutAcaoMs_(action) {
   var a = String(action || '');
   if (a === 'gerarPdf' || a === 'gerarPdfJsonp') return 75000;
-  if (_ACOES_SOMENTE_LEITURA_[a] && a !== 'obterResumoHoje' && a !== 'obterPedidos') return 25000;
-  return 45000;
+  if (a === 'salvarPontoPorPin' || a === 'salvarPonto') return 14000;
+  if (_ACOES_SOMENTE_LEITURA_[a] && a !== 'obterResumoHoje' && a !== 'obterPedidos') return 20000;
+  return 35000;
 }
 
 function chamarAPIJsonp(params, cb, tentativa) {
@@ -2716,6 +2779,8 @@ function chamarAPIJsonp(params, cb, tentativa) {
   var cloneParams = Object.assign({}, params);
   var acao = String(cloneParams.action || '');
   var timeoutMs = _obterTimeoutAcaoMs_(acao);
+  var ehPicagem = (acao === 'salvarPontoPorPin' || acao === 'salvarPonto');
+  var maxTentativas = ehPicagem ? 1 : 2;
   var podeRetentarTimeout = !!(_ACOES_SOMENTE_LEITURA_[acao] || cloneParams.idUnico || cloneParams.jobId);
 
   function executar_() {
@@ -2724,8 +2789,8 @@ function chamarAPIJsonp(params, cb, tentativa) {
       var ehOcupadoOuRede = resp && !resp.ok && /servidor ocupado|não foi possível contactar/i.test(errTxt);
       var ehTimeout = resp && !resp.ok && (resp.timeout === true || /não respondeu|demorou demasiado/i.test(errTxt));
       var deveRetentar = ehOcupadoOuRede || (ehTimeout && podeRetentarTimeout && acao !== 'gerarPdf' && acao !== 'gerarPdfJsonp');
-      if (deveRetentar && tent < 2) {
-        var esperaMs = (tent === 0 ? 550 : 1250) + Math.floor(Math.random() * 250);
+      if (deveRetentar && tent < maxTentativas) {
+        var esperaMs = (tent === 0 ? 450 : 1100) + Math.floor(Math.random() * 200);
         setTimeout(function() { chamarAPIJsonp(params, cb, tent + 1); }, esperaMs);
         return;
       }
@@ -2738,7 +2803,7 @@ function chamarAPIJsonp(params, cb, tentativa) {
     executar_();
     return;
   }
-  _fetchIpRapido_('https://api.ipify.org?format=json', 500).then(function(ip1) {
+  _fetchIpRapido_('https://api.ipify.org?format=json', 250).then(function(ip1) {
     if (ip1) { _ipCacheSession = ip1; cloneParams.ip = ip1; }
     else { cloneParams.ip = "N/D"; }
     executar_();
@@ -2791,7 +2856,7 @@ function mostrarPopup(cfg) {
   var acts = document.getElementById('toastActionsContainer'); acts.innerHTML = ""; acts.style.display = "flex";
   if (cfg.tipo === "processando") {
     var btnCancel = document.createElement('button'); btnCancel.type = "button"; btnCancel.className = "toast-btn toast-btn-secondary"; btnCancel.innerText = "Cancelar";
-    btnCancel.onclick = function() { emProcessamento = false; pinAtual = ""; atualizarDots(); fecharToast(); };
+    btnCancel.onclick = function() { _pontoReqSeq++; emProcessamento = false; pinAtual = ""; atualizarDots(); fecharToast(); };
     acts.appendChild(btnCancel);
   } else if (cfg.botoes) {
     cfg.botoes.forEach(function(b){ var btn = document.createElement('button'); btn.type = "button"; btn.className = "toast-btn " + (b.classe || "toast-btn-primary"); btn.innerText = b.texto; btn.onclick = b.acao; acts.appendChild(btn); });
@@ -3306,7 +3371,22 @@ async function hashPin(p) {
 }
 
 async function obterGpsSmartphoneComFallback_(timeoutMs) {
-  var lim = timeoutMs || 2600;
+  /* 1. Se já temos uma leitura recente (< 45s) do pré-aquecimento, responde em 0 ms! */
+  var cacheFresco = obterUltimoGpsValido_(45000);
+  if (cacheFresco) return cacheFresco;
+
+  /* 2. Se o pré-aquecimento já está a decorrer desde o 1.º dígito do PIN, aproveita-o sem duplicar pedido */
+  if (_gpsPreWarmPromise) {
+    try {
+      var pre = await Promise.race([
+        _gpsPreWarmPromise,
+        new Promise(function(r) { setTimeout(function() { r(null); }, 1400); })
+      ]);
+      if (pre && pre.lat && pre.lon) return pre;
+    } catch (ePre) {}
+  }
+
+  var lim = timeoutMs || 1800;
   function tentarGps_(altaPrecisao, tMs) {
     return new Promise(function(res) {
       if (!navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
@@ -3314,7 +3394,7 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
         return;
       }
       var done = false;
-      var timer = setTimeout(function() { if (!done) { done = true; res(null); } }, tMs + 250);
+      var timer = setTimeout(function() { if (!done) { done = true; res(null); } }, tMs + 200);
       try {
         navigator.geolocation.getCurrentPosition(
           function(p) {
@@ -3330,7 +3410,7 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
             }
           },
           function() { if (!done) { done = true; clearTimeout(timer); res(null); } },
-          { enableHighAccuracy: !!altaPrecisao, timeout: tMs, maximumAge: 180000 }
+          { enableHighAccuracy: !!altaPrecisao, timeout: tMs, maximumAge: 120000 }
         );
       } catch (eG) {
         if (!done) { done = true; clearTimeout(timer); res(null); }
@@ -3341,10 +3421,10 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
   var p1 = await tentarGps_(false, lim);
   if (p1 && p1.lat && p1.lon) return p1;
 
-  var cacheRecente = obterUltimoGpsValido_(180000);
+  var cacheRecente = obterUltimoGpsValido_(120000);
   if (cacheRecente) return cacheRecente;
 
-  var p2 = await tentarGps_(true, 3500);
+  var p2 = await tentarGps_(true, 2600);
   if (p2 && p2.lat && p2.lon) return p2;
 
   var cache10m = obterUltimoGpsValido_(600000);
@@ -3353,11 +3433,14 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
   return { lat: 0, lon: 0 };
 }
 
+var _pontoReqSeq = 0;
+
 async function registarPonto() {
   if (emProcessamento) return;
   var pin = pinAtual;
   if (!/^[0-9]{4}$/.test(pin)) { tecladoClear(); return; }
   emProcessamento = true;
+  var meuSeq = ++_pontoReqSeq;
 
   var isPc = ehDispositivoPC_();
   var _pcNomeDef = isPc ? obterNomePcDefinido_() : '';
@@ -3401,7 +3484,8 @@ async function registarPonto() {
   var lat = 0, lon = 0;
   // Em PC desktop não espera por GPS — resposta imediata!
   if (!isPc) {
-    var gpsOn = await obterGpsSmartphoneComFallback_(2400);
+    var gpsOn = await obterGpsSmartphoneComFallback_(1800);
+    if (meuSeq !== _pontoReqSeq) return;
     lat = gpsOn.lat || 0;
     lon = gpsOn.lon || 0;
   }
@@ -3421,6 +3505,12 @@ async function registarPonto() {
   };
 
   chamarAPIJsonp(_payloadPonto, async function(r) {
+    if (meuSeq !== _pontoReqSeq) {
+      if (r && r.ok && r.nome) {
+        try { var hLate = await hashPin(pin); guardarPinRev(hLate, r.nome); } catch (eL) {}
+      }
+      return;
+    }
     emProcessamento = false; pinAtual = ""; atualizarDots();
     if (r && r.ok) {
       vibrarTecla_([25, 40, 25]);
