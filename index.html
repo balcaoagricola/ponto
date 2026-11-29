@@ -879,24 +879,28 @@
 
     .menu-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
     .menu-admin-grid .btn {
-      padding: 18px 8px 16px;
-      font-size: 0.68rem;
+      padding: 15px 10px 14px;
+      font-size: 0.72rem;
       font-weight: 800;
       flex-direction: column;
-      gap: 7px;
+      gap: 4px;
       border-radius: var(--r-md);
       border: 1.5px solid var(--border);
       margin-bottom: 0;
       background: var(--surface-2);
       color: var(--text);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       box-shadow: var(--shadow-card);
       position: relative;
       min-width: 0;
+      text-align: center;
       word-break: break-word;
     }
     .menu-admin-grid .btn:hover { background: #ffffff; border-color: var(--border-strong); transform: translateY(-1px); }
-    .menu-admin-grid .btn span { font-size: 1.55rem; }
+    .menu-admin-grid .btn .tile-ico { font-size: 1.55rem; line-height: 1.1; margin-bottom: 2px; }
+    .menu-admin-grid .btn .tile-title { font-size: 0.76rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.01em; text-transform: none; }
+    .menu-admin-grid .btn .tile-sub { font-size: 0.64rem; font-weight: 500; line-height: 1.28; opacity: 0.78; letter-spacing: 0; text-transform: none; }
+    .menu-admin-grid .tile-emerald .tile-sub { color: rgba(255,255,255,0.92); opacity: 1; }
 
     .menu-admin-grid .tile-emerald,
     .menu-admin-grid .tile-emerald:hover,
@@ -1671,15 +1675,51 @@
       </div>
       <div id="adminSmartSummary" class="smart-banner"></div>
       <div class="menu-admin-grid">
-        <button type="button" class="btn tile-emerald" onclick="abrirSubModulo('dashboard'); carregarDashboard(false);" style="grid-column:span 2;"><span>📊</span> Dashboard</button>
-        <button type="button" class="btn tile-amber" onclick="abrirSubModulo('pedidos'); carregarPedidosPendentes();"><span>📩</span> Pedidos</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('ausencias')"><span>📅</span> Faltas</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('corrigir')"><span>✏️</span> Corrigir</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('notas')"><span>📝</span> Notas</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('pdf')"><span>📄</span> PDF</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('funcionario')"><span>➕</span> Adicionar</button>
-        <button type="button" class="btn" onclick="abrirSubModulo('remover')"><span>❌</span> Inativar</button>
-        <button type="button" class="btn pc-only-btn" id="btnNomePcAdmin" onclick="configurarNomePcModal()"><span>💻</span> Nome do PC</button>
+        <button type="button" class="btn tile-emerald" onclick="abrirSubModulo('dashboard'); carregarDashboard(false);" style="grid-column:span 2;">
+          <span class="tile-ico">📊</span>
+          <span class="tile-title">Dashboard em Tempo Real</span>
+          <span class="tile-sub">Quem está em turno, férias de hoje e alertas</span>
+        </button>
+        <button type="button" class="btn tile-amber" onclick="abrirSubModulo('pedidos'); carregarPedidosPendentes();">
+          <span class="tile-ico">📩</span>
+          <span class="tile-title">Pedidos de Ausência</span>
+          <span class="tile-sub">Aprovar ou recusar férias e faltas</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('ausencias')">
+          <span class="tile-ico">📅</span>
+          <span class="tile-title">Lançar Faltas / Férias</span>
+          <span class="tile-sub">Registar ausências na folha</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('corrigir')">
+          <span class="tile-ico">✏️</span>
+          <span class="tile-title">Corrigir Picagem</span>
+          <span class="tile-sub">Ajustar horas (Art. 202.º CT)</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('notas')">
+          <span class="tile-ico">📝</span>
+          <span class="tile-title">Notas na Folha</span>
+          <span class="tile-sub">Adicionar observações a um dia</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('pdf')">
+          <span class="tile-ico">📄</span>
+          <span class="tile-title">Exportar PDF</span>
+          <span class="tile-sub">Mapa de ponto ou notas em PDF</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('funcionario')">
+          <span class="tile-ico">👤➕</span>
+          <span class="tile-title">Novo Colaborador</span>
+          <span class="tile-sub">Criar ficha pessoal, PIN e folha</span>
+        </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('remover')">
+          <span class="tile-ico">👤⛔</span>
+          <span class="tile-title">Desativar Colaborador</span>
+          <span class="tile-sub">Inativar acesso mantendo histórico</span>
+        </button>
+        <button type="button" class="btn pc-only-btn" id="btnNomePcAdmin" onclick="configurarNomePcModal()">
+          <span class="tile-ico">💻</span>
+          <span class="tile-title">Nome deste PC</span>
+          <span class="tile-sub">Identificar este posto nas picagens</span>
+        </button>
       </div>
       <button type="button" class="btn btn-nav-red" onclick="voltarAoEcraPrincipal()" style="margin-top:20px;">Sair do Painel</button>
     </div>
@@ -2518,7 +2558,10 @@ var _emModoEcoIdle = false;
 
 function atualizarRelogio_() {
   var a = new Date();
-  var h = String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0');
+  var modoMinutoEco = (!ehDispositivoPC_() && _emModoEcoIdle);
+  var h = modoMinutoEco
+    ? (String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0'))
+    : (String(a.getHours()).padStart(2,'0') + ':' + String(a.getMinutes()).padStart(2,'0') + ':' + String(a.getSeconds()).padStart(2,'0'));
   var et = document.getElementById('liveClockTime');
   if (et && et.textContent !== h) et.textContent = h;
   var chaveDia = a.getFullYear() + '-' + a.getMonth() + '-' + a.getDate();
@@ -2536,8 +2579,16 @@ function _agendarProximoTickRelogio_() {
     _relogioTimer = null;
   }
   if (document.hidden) return;
-  var atraso = 1005 - (Date.now() % 1000);
-  if (atraso < 50 || atraso > 1050) atraso = 1000;
+  var modoMinutoEco = (!ehDispositivoPC_() && _emModoEcoIdle);
+  var atraso;
+  if (modoMinutoEco) {
+    /* Em modo eco no smartphone/APK: atualiza só na viragem do minuto (sem repaints por segundo) para o Android desligar o ecrã normalmente */
+    atraso = 60050 - (Date.now() % 60000);
+    if (atraso < 500 || atraso > 60500) atraso = 60000;
+  } else {
+    atraso = 1005 - (Date.now() % 1000);
+    if (atraso < 50 || atraso > 1050) atraso = 1000;
+  }
   _relogioTimer = setTimeout(function() {
     _relogioTimer = null;
     if (document.hidden) return;
@@ -2562,27 +2613,32 @@ function entrarModoEcoIdleSmartphone_() {
   if (ehDispositivoPC_() || _emModoEcoIdle) return;
   _emModoEcoIdle = true;
   document.body.classList.add('eco-idle');
-  /* O relógio NUNCA é pausado enquanto o ecrã está visível; apenas libertamos animações/áudio/câmara para o smartphone poder desligar o ecrã normalmente */
+  /* Transita suavemente para HH:MM (atualizado ao minuto, sem repaints/segundo) e liberta animações/áudio/câmara para o Android/APK desligar o ecrã */
+  iniciarRelogio();
   if (!_alertasBrowserAtivos) {
     pararAutoRefreshDashboard_();
   }
-  if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
-    try { _audioCtxAlerta.suspend(); } catch (eA) {}
+  try { if (_cameraStream) fecharCamera(); } catch (eCamEco) {}
+  if (_audioCtxAlerta) {
+    try { _audioCtxAlerta.close(); } catch (eA) {}
+    _audioCtxAlerta = null;
   }
 }
 
 function registarAtividadeUtilizador_() {
   if (ehDispositivoPC_()) return;
+  var saiuDeEco = false;
   if (_emModoEcoIdle) {
     _emModoEcoIdle = false;
+    saiuDeEco = true;
     document.body.classList.remove('eco-idle');
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (dashEl && dashEl.style.display !== 'none') iniciarAutoRefreshDashboard_();
     if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
   }
-  if (!_relogioTimer && !document.hidden) iniciarRelogio();
+  if ((saiuDeEco || !_relogioTimer) && !document.hidden) iniciarRelogio();
   if (_ecoIdleTimer) clearTimeout(_ecoIdleTimer);
-  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 30000);
+  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 90000);
 }
 
 function iniciarGestaoBateriaSmartphone_() {
@@ -2677,16 +2733,11 @@ window.addEventListener('load', async function() {
   var fy = document.getElementById('footerYear');
   if (fy) fy.textContent = String(Math.max(2027, new Date().getFullYear()));
 
-  // Pré-aquecer IP em segundo plano; no smartphone pré-aquece GPS só se a permissão já estiver concedida
+  // Pré-aquecer IP em segundo plano; no smartphone/APK o GPS só arranca ao tocar no 1.º dígito do PIN (poupa bateria e deixa o ecrã desligar)
   if (navigator.onLine) {
     _fetchIpRapido_('https://api.ipify.org?format=json', 1200).then(function(ip0) {
       if (ip0) _ipCacheSession = ip0;
     });
-  }
-  if (!ehDispositivoPC_() && navigator.permissions && typeof navigator.permissions.query === 'function') {
-    navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
-      if (st && st.state === 'granted') preAquecerGpsSmartphone_();
-    }).catch(function(){});
   }
 
   await restaurarDadosOfflineDoIdb_();
@@ -3402,8 +3453,8 @@ async function hashPin(p) {
 }
 
 async function obterGpsSmartphoneComFallback_(timeoutMs) {
-  /* 1. Se já temos uma leitura recente (< 45s) do pré-aquecimento, responde em 0 ms! */
-  var cacheFresco = obterUltimoGpsValido_(45000);
+  /* 1. Se já temos uma leitura recente (< 90s), responde em 0 ms! */
+  var cacheFresco = obterUltimoGpsValido_(90000);
   if (cacheFresco) return cacheFresco;
 
   /* 2. Se o pré-aquecimento já está a decorrer desde o 1.º dígito do PIN, aproveita-o sem duplicar pedido */
@@ -3411,13 +3462,13 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
     try {
       var pre = await Promise.race([
         _gpsPreWarmPromise,
-        new Promise(function(r) { setTimeout(function() { r(null); }, 1400); })
+        new Promise(function(r) { setTimeout(function() { r(null); }, 1200); })
       ]);
       if (pre && pre.lat && pre.lon) return pre;
     } catch (ePre) {}
   }
 
-  var lim = timeoutMs || 1800;
+  var lim = Math.min(timeoutMs || 1400, 1600);
   function tentarGps_(altaPrecisao, tMs) {
     return new Promise(function(res) {
       if (!navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
@@ -3452,10 +3503,10 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
   var p1 = await tentarGps_(false, lim);
   if (p1 && p1.lat && p1.lon) return p1;
 
-  var cacheRecente = obterUltimoGpsValido_(120000);
+  var cacheRecente = obterUltimoGpsValido_(180000);
   if (cacheRecente) return cacheRecente;
 
-  var p2 = await tentarGps_(true, 2600);
+  var p2 = await tentarGps_(true, 1600);
   if (p2 && p2.lat && p2.lon) return p2;
 
   var cache10m = obterUltimoGpsValido_(600000);
