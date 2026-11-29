@@ -1421,6 +1421,18 @@
       .menu-admin-grid .tile-emerald {
         grid-column: span 3 !important;
       }
+      .header h1 {
+        font-size: 1.05rem;
+        letter-spacing: 0.16em;
+        margin-top: 7px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .header h1 {
+        font-size: 1.18rem;
+        letter-spacing: 0.17em;
+      }
     }
 
     /* ═══ ORIENTAÇÃO HORIZONTAL EM SMARTPHONE / iOS (ALTURA REDUZIDA) ═══ */
@@ -2908,8 +2920,9 @@ function mostrarPopup(cfg) {
     var btn = document.createElement('button'); btn.type = "button"; btn.className = "toast-btn toast-btn-primary"; btn.innerText = "Concluir"; btn.onclick = fecharToast; acts.appendChild(btn);
   }
   ov.style.display = "flex";
-  if (cfg.autoCloseMs && cfg.autoCloseMs > 0) {
-    _toastAutoCloseTimer = setTimeout(function() { fecharToast(); }, cfg.autoCloseMs);
+  if (cfg.tipo !== "processando" && cfg.tipo !== "auth") {
+    var durAuto = (cfg.autoCloseMs && cfg.autoCloseMs > 0) ? Math.max(cfg.autoCloseMs, 60000) : 60000;
+    _toastAutoCloseTimer = setTimeout(function() { fecharToast(); }, durAuto);
   }
 }
 function fecharToast() {
@@ -4443,7 +4456,7 @@ function mostrarBannerAlertaVivo_(titulo, corpo, categoria, aoClicar) {
   while (stack.children.length > 3) {
     stack.removeChild(stack.firstChild);
   }
-  setTimeout(removerBanner_, 8500);
+  setTimeout(removerBanner_, 30000);
 }
 
 function atualizarBotaoAlertasUI_() {
