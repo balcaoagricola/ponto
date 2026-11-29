@@ -1876,13 +1876,23 @@
     <div id="admin-sub-funcionario" style="display:none;">
       <div class="admin-card">
         <h3>Adicionar Colaborador</h3>
-        <div class="form-group"><label for="nomeNovo">Nome <span class="campo-obrigatorio">*</span></label><input type="text" id="nomeNovo" class="form-control" placeholder="Nome e apelido"></div>
+        <div class="form-group"><label for="nomeNovo">Nome Completo <span class="campo-obrigatorio">*</span></label><input type="text" id="nomeNovo" class="form-control" placeholder="Nome e apelido"></div>
         <div class="form-group"><label for="pinNovo">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label><input type="text" id="pinNovo" class="form-control" maxlength="4" inputmode="numeric" placeholder="Ex.: 0045"></div>
         <div class="form-group"><label for="filialNovo">Filial</label><select id="filialNovo" class="form-control"><option value="Pataias">Pataias</option><option value="Garcia">Garcia</option></select></div>
         <div class="form-group"><label for="emailNovo">E-mail (opcional)</label><input type="email" id="emailNovo" class="form-control" placeholder="colaborador@exemplo.pt"></div>
         <div class="form-group"><label for="admissaoNovo">Data de Admissão (opcional)</label><input type="date" id="admissaoNovo" class="form-control"><small style="opacity:.75;">Vazio = hoje. Usada para calcular o direito de férias no 1.º ano.</small></div>
         <div class="form-group"><label for="feriasNovo">Direito de Férias (dias/ano) — opcional</label><input type="number" id="feriasNovo" class="form-control" min="0" max="60" value="" placeholder="Automático (22 ou proporcional no 1.º ano)"><small style="opacity:.75;">Deixe vazio para cálculo automático pela lei. Preencha só se o contrato der outro valor.</small></div>
-        <button type="button" class="btn btn-primary" onclick="submeterNovoFuncionario()">Registar</button>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0 12px;">
+        <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">📋 Ficha Pessoal do Colaborador (opcional)</div>
+        <div class="form-group"><label for="ccNovo">N.º Cartão de Cidadão / Cartão de Residência</label><input type="text" id="ccNovo" class="form-control" maxlength="40" placeholder="Ex.: 12345678 9 ZZ0"></div>
+        <div class="form-group"><label for="nifNovo">NIF (Contribuinte)</label><input type="text" id="nifNovo" class="form-control" maxlength="15" inputmode="numeric" placeholder="Ex.: 123456789"></div>
+        <div class="form-group"><label for="nissNovo">NISS (Segurança Social)</label><input type="text" id="nissNovo" class="form-control" maxlength="20" inputmode="numeric" placeholder="Ex.: 12345678901"></div>
+        <div class="form-group"><label for="telemovelNovo">Telemóvel</label><input type="tel" id="telemovelNovo" class="form-control" maxlength="25" placeholder="Ex.: 912 345 678"></div>
+        <div class="form-group"><label for="nacionalidadeNovo">Nacionalidade</label><input type="text" id="nacionalidadeNovo" class="form-control" maxlength="60" placeholder="Ex.: Portuguesa"></div>
+        <div class="form-group"><label for="moradaNovo">Morada Completa</label><textarea id="moradaNovo" class="form-control" rows="2" maxlength="240" placeholder="Rua, n.º, andar, código postal e localidade"></textarea></div>
+
+        <button type="button" class="btn btn-primary" onclick="submeterNovoFuncionario()">Registar Colaborador</button>
       </div>
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
     </div>
@@ -1930,6 +1940,7 @@
 var APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwO33X2VgI6XIZz60-HhvPCf6rV-h3fv7lGTZ5cg12qS9Z6Bp4tXU_QIsjbd2RhmVpBKA/exec";
 var senhaAdminSessao = "";
 var tokenAdminSessao = "";
+var tokenAlertasSessao = "";
 var emProcessamento = false;
 var listaFuncionariosCache = [];
 var MODULOS_ADMIN = ['dashboard','pedidos','ausencias','corrigir','notas','pdf','funcionario','remover'];
@@ -2044,6 +2055,14 @@ function preAquecerGpsSmartphone_() {
 function adminParams(base) {
   var p = base || {};
   if (tokenAdminSessao) p.token = tokenAdminSessao;
+  else if (senhaAdminSessao) p.senha = senhaAdminSessao;
+  return p;
+}
+
+function alertasParams(base) {
+  var p = base || {};
+  if (tokenAdminSessao) p.token = tokenAdminSessao;
+  else if (tokenAlertasSessao) p.token = tokenAlertasSessao;
   else if (senhaAdminSessao) p.senha = senhaAdminSessao;
   return p;
 }
@@ -2543,9 +2562,10 @@ function entrarModoEcoIdleSmartphone_() {
   if (ehDispositivoPC_() || _emModoEcoIdle) return;
   _emModoEcoIdle = true;
   document.body.classList.add('eco-idle');
-  /* O relógio NUNCA é pausado enquanto o ecrã está visível — apenas pausamos polling pesado e áudio em idle */
-  pararAutoRefreshDashboard_();
-  pararMonitorAlertasSessao_();
+  /* O relógio NUNCA é pausado enquanto o ecrã está visível; apenas libertamos animações/áudio/câmara para o smartphone poder desligar o ecrã normalmente */
+  if (!_alertasBrowserAtivos) {
+    pararAutoRefreshDashboard_();
+  }
   if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
     try { _audioCtxAlerta.suspend(); } catch (eA) {}
   }
@@ -2558,11 +2578,11 @@ function registarAtividadeUtilizador_() {
     document.body.classList.remove('eco-idle');
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (dashEl && dashEl.style.display !== 'none') iniciarAutoRefreshDashboard_();
-    if (_alertasBrowserAtivos && (tokenAdminSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
+    if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) iniciarMonitorAlertasSessao_();
   }
   if (!_relogioTimer && !document.hidden) iniciarRelogio();
   if (_ecoIdleTimer) clearTimeout(_ecoIdleTimer);
-  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 90000);
+  _ecoIdleTimer = setTimeout(entrarModoEcoIdleSmartphone_, 30000);
 }
 
 function iniciarGestaoBateriaSmartphone_() {
@@ -2698,9 +2718,9 @@ window.addEventListener('resize', atualizarModoDispositivoUI_);
 document.addEventListener('visibilitychange', function() {
   if (document.hidden) {
     pausarRelogio_();
+    try { if (_cameraStream) fecharCamera(); } catch (eCam) {}
     if (!ehDispositivoPC_()) {
       pararAutoRefreshDashboard_();
-      pararMonitorAlertasSessao_();
       if (_audioCtxAlerta && _audioCtxAlerta.state === 'running') {
         try { _audioCtxAlerta.suspend(); } catch (eAs) {}
       }
@@ -2713,6 +2733,9 @@ document.addEventListener('visibilitychange', function() {
     iniciarRelogio();
     registarAtividadeUtilizador_();
     atualizarEstadoRedeUI_();
+    if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) {
+      iniciarMonitorAlertasSessao_();
+    }
     if (navigator.onLine && (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0)) {
       sincronizarFilaOffline();
       sincronizarPedidosOffline();
@@ -3181,6 +3204,7 @@ function tentarEntrarAdmin() {
   chamarAPIJsonp({ action: "verificarSenha", senha: s }, function(r) {
     if (r && r.ok) {
       senhaAdminSessao = s; tokenAdminSessao = r.token || "";
+      if (_alertasBrowserAtivos && tokenAdminSessao) tokenAlertasSessao = tokenAdminSessao;
       fecharToast();
       document.getElementById('section-ponto').classList.remove('active');
       document.getElementById('section-falta-func').classList.remove('active');
@@ -3214,7 +3238,13 @@ function abrirEcraFaltaFuncionario() {
 }
 function voltarAoEcraPrincipal() {
   pararAutoRefreshDashboard_();
-  pararMonitorAlertasSessao_();
+  /* Se o Admin ativou 🔔 Alertas ON, mantém a monitorização ativa em segundo plano mesmo fora do painel Gestão */
+  if (!_alertasBrowserAtivos) {
+    pararMonitorAlertasSessao_();
+    tokenAlertasSessao = "";
+  } else if (tokenAdminSessao) {
+    tokenAlertasSessao = tokenAdminSessao;
+  }
   senhaAdminSessao = ""; tokenAdminSessao = ""; removerFicheiro();
   document.getElementById('section-admin').classList.remove('active');
   document.getElementById('section-falta-func').classList.remove('active');
@@ -4415,8 +4445,16 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
     }
   } catch (eBr) {}
 
-  /* 2. Método oficial Android (Chrome / TWA / PWA / WebView com Service Worker) */
+  /* 2. Notificação nativa (Desktop PC usa Notification diretamente; Android/Mobile usa Service Worker) */
   if ('Notification' in window && Notification.permission === 'granted') {
+    if (ehDispositivoPC_()) {
+      try {
+        var nPc = new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag, silent: false });
+        nPc.onclick = function() { try { window.focus(); } catch (eF) {} nPc.close(); };
+        return 'window';
+      } catch (ePcN) {}
+    }
+
     try {
       if ('serviceWorker' in navigator) {
         var reg = await navigator.serviceWorker.getRegistration('./');
@@ -4437,9 +4475,9 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
       }
     } catch (eSwN) {}
 
-    /* 3. Fallback Desktop (Chrome/Edge/Firefox sem Service Worker ativo) */
     try {
-      new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag });
+      var nFb = new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag });
+      nFb.onclick = function() { try { window.focus(); } catch (eF2) {} nFb.close(); };
       return 'window';
     } catch (eWinN) {}
   }
@@ -4462,33 +4500,37 @@ function pararMonitorAlertasSessao_() {
   }
 }
 
+function _executarPollAlertas_(silenciosoBase) {
+  if (!_alertasBrowserAtivos || (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao) || !navigator.onLine) return;
+  var dashEl = document.getElementById('admin-sub-dashboard');
+  var dashVisivel = !!(dashEl && dashEl.style.display !== 'none' && !document.hidden);
+  if (dashVisivel && !silenciosoBase) return; /* O auto-refresh do Dashboard já faz o poll */
+
+  var snapAnt = _dashSnapshotAtual || lerJsonSeguro(LS_DASH_SNAP, null);
+  chamarAPIJsonp(alertasParams({ action: 'obterResumoHoje', forcar: '1' }), function(r) {
+    if (!r || !r.ok) return;
+    if (!silenciosoBase && snapAnt) detetarNovidadesDashboard_(snapAnt, r);
+    _dashSnapshotAtual = r;
+    gravarJsonSeguro(LS_DASH_SNAP, r);
+    renderizarResumoInteligenteAdmin_(r);
+    if (dashVisivel) {
+      renderizarDashboardCompleto_(r, false);
+    }
+  });
+}
+
 function iniciarMonitorAlertasSessao_() {
   pararMonitorAlertasSessao_();
-  if (!_alertasBrowserAtivos || (!tokenAdminSessao && !senhaAdminSessao)) return;
-  if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
+  if (!_alertasBrowserAtivos || (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao)) return;
   _monitorAlertasTimer = setInterval(function() {
-    if (!_alertasBrowserAtivos || (!tokenAdminSessao && !senhaAdminSessao) || !navigator.onLine) return;
-    if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
-    /* Se o Dashboard estiver visível, o refresh do Dashboard já trata da atualização */
-    var dashEl = document.getElementById('admin-sub-dashboard');
-    if (dashEl && dashEl.style.display !== 'none' && !document.hidden) return;
-    var snapAnt = _dashSnapshotAtual || lerJsonSeguro(LS_DASH_SNAP, null);
-    chamarAPIJsonp(adminParams({ action: 'obterResumoHoje', forcar: '0' }), function(r) {
-      if (!r || !r.ok) return;
-      if (snapAnt) detetarNovidadesDashboard_(snapAnt, r);
-      _dashSnapshotAtual = r;
-      gravarJsonSeguro(LS_DASH_SNAP, r);
-      renderizarResumoInteligenteAdmin_(r);
-      if (dashEl && dashEl.style.display !== 'none') {
-        renderizarDashboardCompleto_(r, false);
-      }
-    });
-  }, 25000);
+    _executarPollAlertas_(false);
+  }, 15000);
 }
 
 async function alternarAlertasBrowser_() {
   if (_alertasBrowserAtivos) {
     _alertasBrowserAtivos = false;
+    tokenAlertasSessao = "";
     try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '0'); } catch (e) {}
     atualizarBotaoAlertasUI_();
     pararMonitorAlertasSessao_();
@@ -4498,32 +4540,42 @@ async function alternarAlertasBrowser_() {
   }
 
   _alertasBrowserAtivos = true;
+  if (tokenAdminSessao) tokenAlertasSessao = tokenAdminSessao;
   try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '1'); } catch (e) {}
-  _obterAudioCtx_();
   atualizarBotaoAlertasUI_();
   iniciarMonitorAlertasSessao_();
   iniciarAutoRefreshDashboard_();
+  _executarPollAlertas_(true); /* Atualiza logo a referência atual para detetar a próxima picagem em 15s */
 
-  if ('Notification' in window && Notification.permission === 'default') {
-    try { await Notification.requestPermission(); } catch (eP) {}
+  var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  if (perm === 'default') {
+    try { perm = await Notification.requestPermission(); } catch (eP) {}
   }
 
   tocarSomAlerta_('info');
   try { vibrarTecla_([60, 80, 60]); } catch (eV2) {}
   var canalUsado = await enviarNotificacaoSistemaAndroid_(
     'Balcão Agrícola · Alertas Ativos',
-    'Vai receber notificações aqui sempre que entrar uma picagem ou pedido novo.',
+    'Vai receber notificações no ecrã sempre que entrar uma picagem ou pedido novo.',
     'ponto-teste-ativos'
   );
-  var subMsg = (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge')
-    ? 'Notificação nativa da app enviada! Monitorização ativa a cada 25s (mesmo fora do Dashboard).'
-    : 'Avisos visuais e som ligados na app (atualização a cada 25s).';
+  var subMsg = '';
+  if (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge') {
+    subMsg = 'Notificação de sistema enviada! Monitorização ativa a cada 15s (mesmo fora do Dashboard).';
+  } else if (perm === 'denied') {
+    subMsg = 'Avisos visuais e som ligados na app (15s). Para notificações no ecrã do sistema, permita Notificações nas definições do navegador.';
+  } else {
+    subMsg = 'Avisos visuais e som ligados na app (atualização a cada 15s).';
+  }
   mostrarBannerAlertaVivo_('Alertas Ativos', subMsg, 'info');
 }
 
 function detetarNovidadesDashboard_(anterior, novo) {
   if (!_alertasBrowserAtivos || !anterior || !novo || !novo.ok) return;
   try {
+    /* Se mudou o dia entre o snapshot anterior e o atual, apenas atualiza a base sem disparar falsos alertas */
+    if (anterior.dataHojeIso && novo.dataHojeIso && anterior.dataHojeIso !== novo.dataHojeIso) return;
+
     var pAnt = anterior.totalPedidosPendentes || 0;
     var pNov = novo.totalPedidosPendentes || 0;
     if (pNov > pAnt) {
@@ -4558,16 +4610,17 @@ function pararAutoRefreshDashboard_() {
 
 function iniciarAutoRefreshDashboard_() {
   pararAutoRefreshDashboard_();
-  if (!ehDispositivoPC_() && (_emModoEcoIdle || document.hidden)) return;
-  var intervaloMs = _alertasBrowserAtivos ? 25000 : 60000;
+  if (!ehDispositivoPC_() && document.hidden) return;
+  if (!ehDispositivoPC_() && _emModoEcoIdle && !_alertasBrowserAtivos) return;
+  var intervaloMs = _alertasBrowserAtivos ? 15000 : 60000;
   _dashAutoRefreshTimer = setInterval(function() {
     var dashEl = document.getElementById('admin-sub-dashboard');
     if (!dashEl || dashEl.style.display === 'none') {
       pararAutoRefreshDashboard_();
       return;
     }
-    if (document.hidden || (!ehDispositivoPC_() && _emModoEcoIdle)) return;
-    carregarDashboard(false, true);
+    if (document.hidden || (!ehDispositivoPC_() && _emModoEcoIdle && !_alertasBrowserAtivos)) return;
+    carregarDashboard(_alertasBrowserAtivos, true);
   }, intervaloMs);
 }
 
@@ -5432,18 +5485,31 @@ function submeterNovoFuncionario() {
   var em = document.getElementById('emailNovo').value.trim();
   var fer = document.getElementById('feriasNovo').value.trim();
   var adm = (document.getElementById('admissaoNovo') || {}).value || '';
+  var cc = ((document.getElementById('ccNovo') || {}).value || '').trim();
+  var nif = ((document.getElementById('nifNovo') || {}).value || '').replace(/\s+/g, '').trim();
+  var niss = ((document.getElementById('nissNovo') || {}).value || '').replace(/\s+/g, '').trim();
+  var tel = ((document.getElementById('telemovelNovo') || {}).value || '').trim();
+  var nac = ((document.getElementById('nacionalidadeNovo') || {}).value || '').trim();
+  var mor = ((document.getElementById('moradaNovo') || {}).value || '').trim();
+
   if (!n || !/^\d{4}$/.test(p)) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha o nome e um PIN de 4 dígitos.', tipo:'erro' }); return; }
-  mostrarPopup({ titulo:'A Guardar', mensagem:'A registar...', tipo:'processando' });
-  chamarAPIJsonp(adminParams({ action:'adicionarFuncionario', nome:n, pin:p, filial:f, email:em, direitoFerias:fer, dataAdmissao:adm }), function(r) {
+  if (nif && !/^\d{9}$/.test(nif)) { mostrarPopup({ titulo:'NIF Inválido', mensagem:'O NIF deve conter exatamente 9 dígitos (ou ficar em branco).', tipo:'erro' }); return; }
+  if (niss && !/^\d{11}$/.test(niss)) { mostrarPopup({ titulo:'NISS Inválido', mensagem:'O NISS (Segurança Social) deve conter exatamente 11 dígitos (ou ficar em branco).', tipo:'erro' }); return; }
+
+  mostrarPopup({ titulo:'A Guardar', mensagem:'A registar colaborador e ficha pessoal...', tipo:'processando' });
+  chamarAPIJsonp(adminParams({
+    action: 'adicionarFuncionario',
+    nome: n, pin: p, filial: f, email: em, direitoFerias: fer, dataAdmissao: adm,
+    cc: cc, nif: nif, niss: niss, telemovel: tel, nacionalidade: nac, morada: mor
+  }), function(r) {
     if (r && r.ok) {
-      document.getElementById('nomeNovo').value = '';
-      document.getElementById('pinNovo').value = '';
-      document.getElementById('emailNovo').value = '';
-      document.getElementById('feriasNovo').value = '';
-      if (document.getElementById('admissaoNovo')) document.getElementById('admissaoNovo').value = '';
+      ['nomeNovo','pinNovo','emailNovo','feriasNovo','admissaoNovo','ccNovo','nifNovo','nissNovo','telemovelNovo','nacionalidadeNovo','moradaNovo'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
       carregarFuncionarios();
       preCarregarResumoAdmin_();
-      mostrarPopup({ titulo:'Concluído', mensagem:'Colaborador adicionado com sucesso.', tipo:'sucesso' });
+      mostrarPopup({ titulo:'Colaborador Registado', mensagem:'<b>' + esc(n) + '</b> foi adicionado com sucesso nas Configurações e já tem folha de ponto criada.', tipo:'sucesso' });
     } else {
       mostrarPopup({ titulo:'Erro', mensagem:esc((r && r.erro) || 'Erro'), tipo:'erro' });
     }
