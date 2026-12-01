@@ -1,56 +1,61 @@
-# Registo de Ponto · Balcão Agrícola (v12.0)
+# Registo de Ponto · Balcão Agrícola (v12.28)
 
-Versão profissional de alta concorrência, gestão rigorosa de férias e feriados multi-ano (Portugal + Pataias/Alcobaça + Garcia/Marinha Grande), registo exato do nome do PC no Sheets, alertas sonoros e visuais no Dashboard, modo offline resiliente e conformidade com o **Artigo 202.º do Código do Trabalho** — 100% compatível com o teu APK atual (sem recompilar nem instalar apps novas).
+Sistema digital de registo de ponto e gestão de assiduidade de alta concorrência, gestão rigorosa de férias e feriados multi-ano (Portugal + Pataias/Alcobaça + Garcia/Marinha Grande), registo exato do nome do PC no Sheets, alertas sonoros e visuais no Dashboard, edição completa da ficha de colaboradores no Painel de Gestão, modo offline resiliente e conformidade com o **Artigo 202.º do Código do Trabalho** — 100% compatível com PC, Tablet, Smartphone e APK.
 
 ## Ficheiros incluídos
 
 | Ficheiro | Onde publicar | Descrição |
 |---|---|---|
-| `Código.gs` | Google Apps Script (ligado ao Google Sheets) | Backend v12.0 (PC exato no Sheets, férias em dias úteis, feriados multi-ano, Telegram/Email profissionais, sem `ntfy`) |
-| `index.html` | GitHub Pages (`balcaoagricola/ponto`) | App principal v12.0 (alertas sonoros + banners no topo do Dashboard, pré-visualização de dias úteis, offline automático) |
-| `responder.html` | GitHub Pages (`balcaoagricola/ponto`) | Aprovação/recusa via Email e Telegram com detalhe de dias úteis e feriados |
-| `sw.js` | GitHub Pages (`balcaoagricola/ponto`) | Service Worker offline (`v12.1`) |
+| `Código.gs` | Google Apps Script (ligado ao Google Sheets) | Backend `v12.28` (picagens de alta concorrência, edição de ficha de colaborador, férias em dias úteis, feriados multi-ano por filial, Telegram/Email profissionais) |
+| `index.html` | GitHub Pages (`balcaoagricola/ponto`) | App principal `v12.28` (PIN rápido, Editar Colaborador no Painel de Gestão, pré-visualização de feriados exata por filial, alertas sonoros + visuais, offline automático) |
+| `responder.html` | GitHub Pages (`balcaoagricola/ponto`) | Aprovação/recusa via Email e Telegram protegida por token único com detalhe de dias úteis e feriados |
+| `sw.js` | GitHub Pages (`balcaoagricola/ponto`) | Service Worker offline (`ponto-balcao-agricola-v12.28`) |
 | `logo.png` | GitHub Pages (`balcaoagricola/ponto`) | Logótipo HD recortado com fundo transparente (`1200x741` px) |
 | `manifest.json` | GitHub Pages (`balcaoagricola/ponto`) | Manifesto PWA |
 | `icon.svg` | GitHub Pages (`balcaoagricola/ponto`) | Ícone vetorial e favicon |
+| `Manual_Sistema_de_Ponto_Balcao_Agricola.pdf` | Distribuição interna / arquivo | Manual completo (`v12.28`) para Colaboradores e Gerência |
+| `Declaracao_Informacao_RGPD_Sistema_de_Ponto_Gaspar_Novo.pdf` | Distribuição interna / RH | Informação RGPD (Art. 13.º) & Declaração de Tomada de Conhecimento em duplicado |
 
 ---
 
-## Novidades da v12.0
+## Principais Funcionalidades (v12.28)
 
-### 1. Nome do PC Exato na Folha Google Sheets
-- Ao picar num computador com nome configurado em **💻 Nome do PC** (ex.: `PC-CASA-LUIS`), aparece diretamente **`💻 PC-CASA-LUIS`** na folha do colaborador, no `HistoricoGeral`, no popup, no Telegram e no Email.
-- O nome do PC é guardado em `localStorage` + `IndexedDB` (nunca se perde ao limpar cache parcial) e o botão continua **100% oculto em smartphones e na APK**.
+### 1. Gestão Completa de Colaboradores no Painel de Gestão
+- **👤➕ Novo Colaborador:** cria ficha pessoal completa (`Nome e Apelido`, PIN, filial `PATAIAS`/`GARCIA`, e-mail, data de admissão, CC/Residência, NIF, NISS, telemóvel, nacionalidade e morada) e folha individual formatada.
+- **👤✏️ Editar Colaborador:** permite atualizar diretamente na app o PIN, filial, e-mail, data de admissão, **Nova Data Entrada (Pós-Baixa >30 dias)**, direito de férias (automático ou manual) e ficha pessoal, com recálculo imediato de férias, registo em auditoria (`HistoricoGeral`) e notificação à gerência.
+- **👤⛔ Desativar Colaborador:** passa a `INATIVO` bloqueando o PIN imediatamente e preservando 100% do histórico legal.
 
-### 2. Alertas em Tempo Real no Dashboard (dentro da APK, zero apps novas)
-- **Com o Dashboard aberto (APK ou PC):** botão **`🔔 Alertas`** liga **avisos visuais no topo do ecrã + sinal sonoro (Web Audio) + vibração** sempre que entra uma picagem ou pedido novo, com atualização silenciosa a cada 30 s.
-- **Com o ecrã bloqueado:** continuas a receber tudo instantaneamente pelo **Telegram** (já ligado, com botões de Aprovar/Recusar).
-- Removida totalmente a opção/aviso `ntfy` do `🩺 Diagnóstico Geral` e da app.
+### 2. Nome do PC Exato & Segurança em Postos Partilhados
+- Ao picar num computador com nome configurado em **💻 Nome deste PC** (ex.: `PC-PATAIAS-GERENTE`), aparece diretamente na folha do colaborador, no `HistoricoGeral`, no popup, no Telegram e no Email.
+- Em PCs partilhados, o formulário **Comunicar à Gerência** não pré-preenche o e-mail do utilizador anterior e limpa todos os campos após envio.
+- O nome do PC é guardado em `localStorage` + `IndexedDB` e o botão continua **100% oculto em smartphones e na APK**.
 
-### 3. Férias Rigorosas & Feriados Multi-Ano (2026, 2027, 2028, 2029+ automático)
-- **Todos os feriados calculados matematicamente para qualquer ano futuro** (algoritmo de Páscoa Meeus/Jones/Butcher):
+### 3. Alertas em Tempo Real no Dashboard (PC & APK)
+- Botão **`🔔 Alertas`** liga avisos visuais no topo do ecrã, notificações nativas, sinal sonoro e vibração a cada 15s para novas picagens e pedidos — mesmo fora do Dashboard.
+- Com o ecrã bloqueado, o **Telegram** e o **Email** entregam tudo instantaneamente com botões de **✅ Aprovar / ❌ Recusar** em 1 toque.
+
+### 4. Férias Rigorosas & Feriados Multi-Ano Exatos por Filial
+- **Feriados calculados matematicamente para qualquer ano futuro** (algoritmo de Páscoa Meeus/Jones/Butcher):
   - **13 Feriados Nacionais Obrigatórios** (incluindo Sexta-Feira Santa, Páscoa e Corpo de Deus).
   - **Pataias / Alcobaça:** `20 de Agosto` (Dia de São Bernardo — Feriado Municipal).
   - **Garcia / Marinha Grande:** `Quinta-Feira da Ascensão` (móvel: Páscoa + 39 dias — Feriado Municipal).
-  - *(Opcional: defina `INCLUIR_CARNAVAL = true` nas Propriedades do Script se pretender incluir Carnaval).*
-- **Contagem de Férias em Dias Úteis (Art. 238.º CT):** ao aprovar pedidos ou lançar férias, fins de semana e feriados da filial do colaborador **não são descontados** (nem marcados por cima), e o colaborador vê logo a estimativa de dias úteis no formulário antes de submeter.
-- **Sincronização bidirecional + Viragem anual resiliente:** remover um dia de férias da folha devolve automaticamente o dia ao saldo; na passagem de ano (01/01 ou no primeiro dia útil caso o Google falhe a 01/01), o sistema transita o saldo automaticamente, preserva férias já agendadas para o ano novo e envia o resumo por Telegram e Email.
-- Novo item no menu do Sheets: **`📅 Consultar Feriados (Ano Atual e Seguinte)`** + exibição do próximo feriado e saldo de férias no Dashboard.
-- **Férias 100% automáticas com alteração manual possível (folha `Configuracoes`):**
-  - **H · Dias Transpostos (Auto):** a 01/01 recebe o saldo da Col. K do ano anterior. Aviso automático (Telegram + Email) a 01/04, 23/04 e 01/05 sobre dias transpostos por gozar (prazo 30/04 — Art. 240.º CT). Nunca retira dias sozinho.
-  - **I · Férias Gozadas/Marcadas (Auto):** conta os dias úteis marcados como Férias na folha do colaborador; um valor escrito à mão serve de base.
-  - **J · Direito Férias (Auto):** 22 dias úteis/ano; no ano de admissão 2 dias por mês completo (máx. 20), pela Data de Admissão (Col. F). Escrever outro valor = **manual** (respeitado). Apagar a célula = volta ao automático. Menu **`🏖️ Repor Direito de Férias Automático`** para repor todos (com pré-visualização e confirmação).
+  - Pré-visualização no formulário **filtrada automaticamente pela filial do colaborador selecionado**, alinhada a 100% com o backend.
+- **Férias 100% automáticas em `Configuracoes` (Colunas G a K):**
+  - **G · Nova Data Entrada (Pós-Baixa):** regresso de baixa prolongada (>30 dias) — Art. 239.º, n.º 6 CT.
+  - **H · Dias Transpostos (Auto):** transição automática a 1 de janeiro + avisos antes do prazo legal de 30 de abril (Art. 240.º CT).
+  - **I · Férias Gozadas/Marcadas (Auto):** sincronização bidirecional com a folha do colaborador.
+  - **J · Direito Férias (Auto):** 22 dias úteis/ano (ou 2 dias/mês completo até máx. 20 no 1.º ano / pós-baixa), respeitando exceções manuais.
   - **K · Férias por Gozar (Auto):** sempre `J + H − I`.
 
-### 4. Offline à Prova de Falhas & Mensagens Profissionais
-- **Fallback offline automático:** se a rede falhar ou o servidor não responder durante uma picagem num dispositivo já validado, a picagem é guardada automaticamente com a hora exata e sincronizada assim que a rede regressa (com ordenação cronológica automática na folha se chegar fora de ordem).
-- **Pré-aquecimento e cache de GPS (10 min)** em smartphones para evitar falhas dentro de armazéns/lojas.
-- **Todas as mensagens (Pop-ups, Telegram e Email)** revistas em PT-PT claro e profissional, com **escape HTML** para nunca falharem com caracteres especiais (`&`, `<`, `>`).
+### 5. Alta Concorrência, Modo Offline & Conformidade Legal (Art. 202.º CT)
+- Secção crítica ultracurta no servidor + fila diferida (`picagem_diferida`) para nunca devolver "Servidor ocupado" mesmo com toda a equipa a picar ao mesmo tempo.
+- Modo offline automático (`localStorage` + `IndexedDB`) com preservação da hora exata e deduplicação por `idUnico`.
+- `HistoricoGeral` protegido como prova legal imutável + correções manuais com justificação obrigatória + backups diários automáticos no Google Drive (retenção de 15 dias).
 
 ---
 
 ## Como publicar (sem mexer no APK)
 
 1. **Google Apps Script:** abre **Extensões → Apps Script**, substitui `Código.gs`, guarda (`Ctrl+S`) e vai a **Implementar → Gerir implementações → ✏️ Editar → Versão: Nova versão → Implementar** *(mantém exatamente o mesmo URL do script!)*.
-2. **GitHub Pages:** substitui na raiz do repositório `balcaoagricola/ponto` os ficheiros `index.html`, `responder.html`, `sw.js`, `logo.png`, `manifest.json` e `icon.svg`.
-3. **Verificação rápida no Sheets:** no menu **⏱️ Ponto**, corre **🩺 Diagnóstico Geral do Sistema** e **📅 Consultar Feriados (Ano Atual e Seguinte)** para confirmar tudo operacional.
+2. **GitHub Pages:** substitui na raiz do repositório `balcaoagricola/ponto` os ficheiros `index.html`, `sw.js`, `README.md` e `Manual_Sistema_de_Ponto_Balcao_Agricola.pdf`.
+3. **Verificação rápida no Sheets:** no menu **⏱️ Ponto**, corre **🩺 Diagnóstico Geral do Sistema**.

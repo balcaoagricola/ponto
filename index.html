@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.27 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.28 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -1628,7 +1628,7 @@
     <div class="admin-card">
       <div class="form-group">
         <label for="nomeFuncFalta">O seu Nome <span class="campo-obrigatorio">*</span></label>
-        <select id="nomeFuncFalta" class="form-control"></select>
+        <select id="nomeFuncFalta" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoFaltaFunc','dataFaltaFuncInicio','dataFaltaFuncFim','previewDiasPedido','wrapSabadoPedido','chkSabadoPedido',true);"></select>
       </div>
       <div class="form-group">
         <label for="pinFuncFalta">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label>
@@ -1738,6 +1738,11 @@
           <span class="tile-title">Novo Colaborador</span>
           <span class="tile-sub">Criar ficha pessoal, PIN e folha</span>
         </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('editar')">
+          <span class="tile-ico">👤✏️</span>
+          <span class="tile-title">Editar Colaborador</span>
+          <span class="tile-sub">Atualizar PIN, filial, ficha ou pós-baixa</span>
+        </button>
         <button type="button" class="btn" onclick="abrirSubModulo('remover')">
           <span class="tile-ico">👤⛔</span>
           <span class="tile-title">Desativar Colaborador</span>
@@ -1834,7 +1839,7 @@
     <div id="admin-sub-ausencias" style="display:none;">
       <div class="admin-card">
         <h3>Lançar Registo Manual</h3>
-        <div class="form-group"><label for="nomeFuncionarioFolga">Colaborador</label><select id="nomeFuncionarioFolga" class="form-control"></select></div>
+        <div class="form-group"><label for="nomeFuncionarioFolga">Colaborador</label><select id="nomeFuncionarioFolga" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',true);"></select></div>
         <div class="form-group"><label for="tipoAusencia">Motivo</label>
           <select id="tipoAusencia" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',false);">
             <option value="" disabled selected>Selecione</option>
@@ -1965,6 +1970,34 @@
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
     </div>
 
+    <div id="admin-sub-editar" style="display:none;">
+      <div class="admin-card">
+        <h3>Editar Colaborador</h3>
+        <div class="form-group"><label for="nomeEditar">Colaborador <span class="campo-obrigatorio">*</span></label><select id="nomeEditar" class="form-control" onchange="carregarDadosEditarFuncionario()"></select></div>
+        <div id="editarColabStatus" style="display:none; margin:-4px 0 12px; font-size:0.8rem; font-weight:700; color:var(--text-muted);"></div>
+        <div id="camposEditarColab" style="display:none;">
+          <div class="form-group"><label for="pinEditar">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label><input type="text" id="pinEditar" class="form-control" maxlength="4" inputmode="numeric" placeholder="Ex.: 0045"></div>
+          <div class="form-group"><label for="filialEditar">Filial</label><select id="filialEditar" class="form-control"><option value="PATAIAS">Pataias</option><option value="GARCIA">Garcia</option></select></div>
+          <div class="form-group"><label for="emailEditar">E-mail (opcional)</label><input type="email" id="emailEditar" class="form-control" placeholder="colaborador@exemplo.pt"></div>
+          <div class="form-group"><label for="admissaoEditar">Data de Admissão</label><input type="date" id="admissaoEditar" class="form-control"></div>
+          <div class="form-group"><label for="posBaixaEditar">Nova Data Entrada (Pós-Baixa &gt;30 dias)</label><input type="date" id="posBaixaEditar" class="form-control"><small style="opacity:.75;">Preencher apenas no regresso de baixa prolongada (Art. 239.º, n.º 6 CT). Limpar para voltar à Data de Admissão.</small></div>
+          <div class="form-group"><label for="feriasEditar">Direito de Férias (dias/ano) — opcional</label><input type="number" id="feriasEditar" class="form-control" min="0" max="60" value="" placeholder="Automático (deixar vazio)"><small id="feriasEditarInfo" style="opacity:.75;">Deixe vazio para cálculo automático pela lei. Preencha só para definir valor manual.</small></div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0 12px;">
+          <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">📋 Ficha Pessoal do Colaborador (opcional)</div>
+          <div class="form-group"><label for="ccEditar">N.º Cartão de Cidadão / Cartão de Residência</label><input type="text" id="ccEditar" class="form-control" maxlength="40" placeholder="Ex.: 12345678 9 ZZ0"></div>
+          <div class="form-group"><label for="nifEditar">NIF (Contribuinte)</label><input type="text" id="nifEditar" class="form-control" maxlength="15" inputmode="numeric" placeholder="Ex.: 123456789"></div>
+          <div class="form-group"><label for="nissEditar">NISS (Segurança Social)</label><input type="text" id="nissEditar" class="form-control" maxlength="20" inputmode="numeric" placeholder="Ex.: 12345678901"></div>
+          <div class="form-group"><label for="telemovelEditar">Telemóvel</label><input type="tel" id="telemovelEditar" class="form-control" maxlength="25" placeholder="Ex.: 912 345 678"></div>
+          <div class="form-group"><label for="nacionalidadeEditar">Nacionalidade</label><input type="text" id="nacionalidadeEditar" class="form-control" maxlength="60" placeholder="Ex.: Portuguesa"></div>
+          <div class="form-group"><label for="moradaEditar">Morada Completa</label><textarea id="moradaEditar" class="form-control" rows="2" maxlength="240" placeholder="Rua, n.º, andar, código postal e localidade"></textarea></div>
+
+          <button type="button" class="btn btn-primary" onclick="submeterEdicaoFuncionario()">Guardar Alterações</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
+    </div>
+
     <div id="admin-sub-remover" style="display:none;">
       <div class="admin-card">
         <h3 style="color:var(--danger);">Inativar Colaborador</h3>
@@ -2010,7 +2043,8 @@ var tokenAdminSessao = "";
 var tokenAlertasSessao = "";
 var emProcessamento = false;
 var listaFuncionariosCache = [];
-var MODULOS_ADMIN = ['dashboard','pedidos','ausencias','corrigir','notas','pdf','funcionario','remover'];
+var mapaFiliaisFuncionarios = {};
+var MODULOS_ADMIN = ['dashboard','pedidos','ausencias','corrigir','notas','pdf','funcionario','editar','remover'];
 var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 var _toastAutoCloseTimer = null;
 var _dashAutoRefreshTimer = null;
@@ -2832,6 +2866,7 @@ function _fetchIpRapido_(url, timeoutMs) {
 var _ipCacheSession = '';
 var _ACOES_SOMENTE_LEITURA_ = {
   obterFuncionarios: true,
+  obterDetalhesFuncionario: true,
   obterResumoHoje: true,
   obterPedidos: true,
   listarPicagens: true,
@@ -3314,6 +3349,10 @@ function voltarAoEcraPrincipal() {
 }
 
 function carregarFuncionarios() {
+  try {
+    var fMapLoc = JSON.parse(localStorage.getItem('FUNCIONARIOS_FILIAIS_CACHE_V1') || '{}');
+    if (fMapLoc && typeof fMapLoc === 'object') mapaFiliaisFuncionarios = fMapLoc;
+  } catch (eFm) {}
   if (!navigator.onLine) {
     try {
       var c = JSON.parse(localStorage.getItem('FUNCIONARIOS_CACHE_V1') || '[]');
@@ -3334,6 +3373,10 @@ function carregarFuncionarios() {
   chamarAPIJsonp({ action: "obterFuncionarios" }, function(r) {
     if (r && r.ok && r.funcionarios) {
       listaFuncionariosCache = r.funcionarios;
+      if (r.filiaisPorNome && typeof r.filiaisPorNome === 'object') {
+        mapaFiliaisFuncionarios = r.filiaisPorNome;
+        try { localStorage.setItem('FUNCIONARIOS_FILIAIS_CACHE_V1', JSON.stringify(r.filiaisPorNome)); } catch (eFl) {}
+      }
       try { localStorage.setItem('FUNCIONARIOS_CACHE_V1', JSON.stringify(r.funcionarios)); } catch(eLs){}
       gravarIdbPonto_("funcionarios_cache", r.funcionarios);
       preencherSelectsNomes(r.funcionarios);
@@ -3355,7 +3398,7 @@ function preencherSelectsNomes(lista) {
       }
     }
   }
-  ['nomeFuncionarioFolga','nomeRemover','nomeFuncFalta','nomeCorrigir','nomeNotaDia'].forEach(function(id) {
+  ['nomeFuncionarioFolga','nomeRemover','nomeEditar','nomeFuncFalta','nomeCorrigir','nomeNotaDia'].forEach(function(id) {
     var s = document.getElementById(id);
     if (s) {
       var valAnt = s.value;
@@ -3912,11 +3955,32 @@ function calcularPascoaJs_(ano) {
   return new Date(ano, mes - 1, dia, 12, 0, 0);
 }
 
-function obterNomeFeriadoJs_(dt) {
+function _normalizarFilialFeriadoJs_(filial) {
+  var up = String(filial || '').toUpperCase();
+  if (up.indexOf('GARCIA') !== -1 || up.indexOf('MARINHA') !== -1) return 'GARCIA';
+  if (up.indexOf('PATAIAS') !== -1 || up.indexOf('ALCOBA') !== -1) return 'PATAIAS';
+  return 'GERAL';
+}
+
+function obterFilialPorNomeJs_(nome) {
+  var n = String(nome || '').trim();
+  if (!n || !mapaFiliaisFuncionarios) return '';
+  if (mapaFiliaisFuncionarios[n]) return mapaFiliaisFuncionarios[n];
+  var up = n.toUpperCase();
+  for (var k in mapaFiliaisFuncionarios) {
+    if (Object.prototype.hasOwnProperty.call(mapaFiliaisFuncionarios, k) && String(k).toUpperCase() === up) {
+      return mapaFiliaisFuncionarios[k];
+    }
+  }
+  return '';
+}
+
+function obterNomeFeriadoJs_(dt, filial) {
   if (!(dt instanceof Date) || isNaN(dt.getTime())) return '';
   var dia = dt.getDate();
   var mes = dt.getMonth() + 1;
   var ano = dt.getFullYear();
+  var escopo = _normalizarFilialFeriadoJs_(filial);
   var md = String(dia).padStart(2, '0') + '-' + String(mes).padStart(2, '0');
   var fixos = {
     '01-01': 'Ano Novo',
@@ -3924,7 +3988,6 @@ function obterNomeFeriadoJs_(dt) {
     '01-05': 'Dia do Trabalhador',
     '10-06': 'Dia de Portugal',
     '15-08': 'Assunção de Nossa Senhora',
-    '20-08': 'Feriado Municipal (Alcobaça/Pataias)',
     '05-10': 'Implantação da República',
     '01-11': 'Todos os Santos',
     '01-12': 'Restauração da Independência',
@@ -3932,13 +3995,18 @@ function obterNomeFeriadoJs_(dt) {
     '25-12': 'Natal'
   };
   if (fixos[md]) return fixos[md];
+  if (md === '20-08' && (escopo === 'PATAIAS' || escopo === 'GERAL')) {
+    return 'Feriado Municipal (Alcobaça/Pataias)';
+  }
   var pascoa = calcularPascoaJs_(ano);
   var sextaSanta = new Date(ano, pascoa.getMonth(), pascoa.getDate() - 2, 12, 0, 0);
   var ascensao = new Date(ano, pascoa.getMonth(), pascoa.getDate() + 39, 12, 0, 0);
   var corpoDeus = new Date(ano, pascoa.getMonth(), pascoa.getDate() + 60, 12, 0, 0);
   if (dia === sextaSanta.getDate() && (mes - 1) === sextaSanta.getMonth()) return 'Sexta-Feira Santa';
   if (dia === pascoa.getDate() && (mes - 1) === pascoa.getMonth()) return 'Domingo de Páscoa';
-  if (dia === ascensao.getDate() && (mes - 1) === ascensao.getMonth()) return 'Feriado Municipal (Marinha Grande/Garcia)';
+  if (dia === ascensao.getDate() && (mes - 1) === ascensao.getMonth() && (escopo === 'GARCIA' || escopo === 'GERAL')) {
+    return 'Feriado Municipal (Marinha Grande/Garcia)';
+  }
   if (dia === corpoDeus.getDate() && (mes - 1) === corpoDeus.getMonth()) return 'Corpo de Deus';
   return '';
 }
@@ -4014,13 +4082,15 @@ function atualizarPreviewDiasAusencia_(idTipo, idIni, idFim, idBox, idWrapSab, i
     return;
   }
 
+  var elNomePreview = document.getElementById(ehAdminForm ? 'nomeFuncionarioFolga' : 'nomeFuncFalta');
+  var filialPreview = elNomePreview ? obterFilialPorNomeJs_(elNomePreview.value) : '';
   var ehFerias = /f[eé]rias|🏖/i.test(tipo);
   var ehBaixa = /baixa|🩺/i.test(tipo);
   var ehFalta = /falta/i.test(tipo);
   var cal = 0, uteis = 0, diasBaixa = 0, sabados = 0, feriados = [];
   for (var dt = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate(), 12, 0, 0); dt <= d2; dt.setDate(dt.getDate() + 1)) {
     cal++;
-    var fN = obterNomeFeriadoJs_(dt);
+    var fN = obterNomeFeriadoJs_(dt, filialPreview);
     var dow = dt.getDay();
     if (fN) {
       feriados.push(String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + ' ' + fN);
@@ -5600,6 +5670,105 @@ function submeterNovoFuncionario() {
       mostrarPopup({ titulo:'Colaborador Registado', mensagem:'<b>' + esc(n) + '</b> foi adicionado com sucesso nas Configurações e já tem folha de ponto criada.', tipo:'sucesso' });
     } else {
       mostrarPopup({ titulo:'Erro', mensagem:esc((r && r.erro) || 'Erro'), tipo:'erro' });
+    }
+  });
+}
+
+function carregarDadosEditarFuncionario() {
+  var sel = document.getElementById('nomeEditar');
+  var boxCampos = document.getElementById('camposEditarColab');
+  var stEl = document.getElementById('editarColabStatus');
+  if (!sel || !boxCampos) return;
+  var nome = sel.value;
+  if (!nome) {
+    boxCampos.style.display = 'none';
+    if (stEl) stEl.style.display = 'none';
+    return;
+  }
+  boxCampos.style.display = 'none';
+  if (stEl) {
+    stEl.textContent = '⏳ A carregar ficha de ' + nome + '...';
+    stEl.style.display = 'block';
+  }
+  chamarAPIJsonp(adminParams({ action: 'obterDetalhesFuncionario', nome: nome }), function(r) {
+    if (!r || !r.ok || !r.funcionario) {
+      if (stEl) stEl.textContent = '❌ ' + ((r && r.erro) || 'Não foi possível carregar os dados.');
+      return;
+    }
+    var f = r.funcionario;
+    var setVal = function(id, v) { var el = document.getElementById(id); if (el) el.value = (v !== undefined && v !== null) ? String(v) : ''; };
+    setVal('pinEditar', f.pin || '');
+    setVal('filialEditar', (f.filial && f.filial.indexOf('GARCIA') !== -1) ? 'GARCIA' : 'PATAIAS');
+    setVal('emailEditar', f.email || '');
+    setVal('admissaoEditar', f.dataAdmissao || '');
+    setVal('posBaixaEditar', f.dataPosBaixa || '');
+    setVal('feriasEditar', f.direitoFeriasManual ? (f.direitoFerias || '') : '');
+    setVal('ccEditar', f.cc || '');
+    setVal('nifEditar', f.nif || '');
+    setVal('nissEditar', f.niss || '');
+    setVal('telemovelEditar', f.telemovel || '');
+    setVal('nacionalidadeEditar', f.nacionalidade || '');
+    setVal('moradaEditar', f.morada || '');
+
+    var infoFer = document.getElementById('feriasEditarInfo');
+    if (infoFer) {
+      infoFer.textContent = f.direitoFeriasManual
+        ? ('Valor manual atual: ' + (f.direitoFeriasAtual || '0') + ' dia(s). Apague o campo para voltar ao cálculo automático.')
+        : ('Atualmente em cálculo automático (' + (f.direitoFeriasAtual || '0') + ' dia(s) · Por gozar: ' + (f.feriasPorGozar || '0') + ' dia(s)). Deixe vazio para manter automático.');
+    }
+    if (stEl) stEl.style.display = 'none';
+    boxCampos.style.display = 'block';
+  });
+}
+
+function submeterEdicaoFuncionario() {
+  var nome = (document.getElementById('nomeEditar') || {}).value || '';
+  var pin = ((document.getElementById('pinEditar') || {}).value || '').trim();
+  var filial = (document.getElementById('filialEditar') || {}).value || 'PATAIAS';
+  var email = ((document.getElementById('emailEditar') || {}).value || '').trim();
+  var adm = (document.getElementById('admissaoEditar') || {}).value || '';
+  var posBaixa = (document.getElementById('posBaixaEditar') || {}).value || '';
+  var ferias = ((document.getElementById('feriasEditar') || {}).value || '').trim();
+  var cc = ((document.getElementById('ccEditar') || {}).value || '').trim();
+  var nif = ((document.getElementById('nifEditar') || {}).value || '').replace(/\s+/g, '').trim();
+  var niss = ((document.getElementById('nissEditar') || {}).value || '').replace(/\s+/g, '').trim();
+  var tel = ((document.getElementById('telemovelEditar') || {}).value || '').trim();
+  var nac = ((document.getElementById('nacionalidadeEditar') || {}).value || '').trim();
+  var mor = ((document.getElementById('moradaEditar') || {}).value || '').trim();
+
+  if (!nome || !/^\d{4}$/.test(pin)) {
+    mostrarPopup({ titulo:'Campos em Falta', mensagem:'Selecione o colaborador e indique um PIN válido de 4 dígitos.', tipo:'erro' });
+    return;
+  }
+  if (nif && !/^\d{9}$/.test(nif)) {
+    mostrarPopup({ titulo:'NIF Inválido', mensagem:'O NIF deve conter exatamente 9 dígitos (ou ficar em branco).', tipo:'erro' });
+    return;
+  }
+  if (niss && !/^\d{11}$/.test(niss)) {
+    mostrarPopup({ titulo:'NISS Inválido', mensagem:'O NISS (Segurança Social) deve conter exatamente 11 dígitos (ou ficar em branco).', tipo:'erro' });
+    return;
+  }
+
+  mostrarPopup({ titulo:'A Guardar', mensagem:'A atualizar ficha de <b>' + esc(nome) + '</b>...', tipo:'processando' });
+  chamarAPIJsonp(adminParams({
+    action: 'editarFuncionario',
+    nome: nome, pin: pin, filial: filial, email: email,
+    dataAdmissao: adm, dataPosBaixa: posBaixa, direitoFerias: ferias,
+    cc: cc, nif: nif, niss: niss, telemovel: tel, nacionalidade: nac, morada: mor
+  }), function(r) {
+    if (r && r.ok) {
+      carregarFuncionarios();
+      preCarregarResumoAdmin_();
+      var altTxt = (Array.isArray(r.alteracoes) && r.alteracoes.length > 0)
+        ? ('<br><br>📝 Atualizado: <b>' + esc(r.alteracoes.join(', ')) + '</b>.')
+        : '';
+      mostrarPopup({
+        titulo: 'Ficha Atualizada',
+        mensagem: 'Os dados de <b>' + esc(r.nome || nome) + '</b> foram atualizados com sucesso no Google Sheets.' + altTxt,
+        tipo: 'sucesso'
+      });
+    } else {
+      mostrarPopup({ titulo:'Erro', mensagem:esc((r && r.erro) || 'Erro ao guardar alterações.'), tipo:'erro' });
     }
   });
 }
