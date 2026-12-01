@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.26 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.27 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -263,7 +263,6 @@
       width: 17px; height: 17px;
       border-radius: 50%;
       background: #16a34a;
-      opacity: 0.32;
       opacity: 0.28;
       transform: scale(1.65);
     }
@@ -368,7 +367,7 @@
     }
     .form-control:focus {
       border-color: var(--accent);
-      background: #ffffff;
+      background-color: #ffffff;
       box-shadow: 0 0 0 3.5px rgba(180, 83, 9, 0.11);
     }
     .pin-input-masked {
@@ -1388,9 +1387,6 @@
         max-width: 245px;
         max-height: clamp(66px, 11vh, 98px);
       }
-      .header h1 {
-        font-size: 0.7rem;
-      }
       .live-clock-card {
         padding: clamp(11px, 1.8vh, 18px) 22px;
         gap: 6px;
@@ -1948,9 +1944,9 @@
     <div id="admin-sub-funcionario" style="display:none;">
       <div class="admin-card">
         <h3>Adicionar Colaborador</h3>
-        <div class="form-group"><label for="nomeNovo">Nome Completo <span class="campo-obrigatorio">*</span></label><input type="text" id="nomeNovo" class="form-control" placeholder="Nome e apelido"></div>
+        <div class="form-group"><label for="nomeNovo">Nome e Apelido <span class="campo-obrigatorio">*</span></label><input type="text" id="nomeNovo" class="form-control" placeholder="Ex.: João Silva"></div>
         <div class="form-group"><label for="pinNovo">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label><input type="text" id="pinNovo" class="form-control" maxlength="4" inputmode="numeric" placeholder="Ex.: 0045"></div>
-        <div class="form-group"><label for="filialNovo">Filial</label><select id="filialNovo" class="form-control"><option value="Pataias">Pataias</option><option value="Garcia">Garcia</option></select></div>
+        <div class="form-group"><label for="filialNovo">Filial</label><select id="filialNovo" class="form-control"><option value="PATAIAS">Pataias</option><option value="GARCIA">Garcia</option></select></div>
         <div class="form-group"><label for="emailNovo">E-mail (opcional)</label><input type="email" id="emailNovo" class="form-control" placeholder="colaborador@exemplo.pt"></div>
         <div class="form-group"><label for="admissaoNovo">Data de Admissão (opcional)</label><input type="date" id="admissaoNovo" class="form-control"><small style="opacity:.75;">Vazio = hoje. Usada para calcular o direito de férias no 1.º ano.</small></div>
         <div class="form-group"><label for="feriasNovo">Direito de Férias (dias/ano) — opcional</label><input type="number" id="feriasNovo" class="form-control" min="0" max="60" value="" placeholder="Automático (22 ou proporcional no 1.º ano)"><small style="opacity:.75;">Deixe vazio para cálculo automático pela lei. Preencha só se o contrato der outro valor.</small></div>
@@ -2753,8 +2749,10 @@ window.addEventListener('load', async function() {
     }
   } catch (eFIdb) {}
   carregarFuncionarios();
-  var email = localStorage.getItem('emailColaboradorBA');
-  if (email) { var ef = document.getElementById('emailFuncFalta'); if (ef) ef.value = email; }
+  if (!ehDispositivoPC_()) {
+    var email = localStorage.getItem('emailColaboradorBA');
+    if (email) { var ef = document.getElementById('emailFuncFalta'); if (ef) ef.value = email; }
+  }
   atualizarEstadoRedeUI_();
   atualizarBadgeOffline();
   if (navigator.onLine) {
@@ -4258,7 +4256,7 @@ async function submeterFaltaFuncionario() {
   if (tipo.indexOf('Outro Assunto') !== -1 && !obs.trim()) { mostrarPopup({ titulo:"Observações obrigatórias", mensagem:"Para <b>Outro Assunto</b>, descreva o assunto nas observações.", tipo:"erro" }); return; }
   if (_uploadState === 'uploading') { mostrarPopup({ titulo:"Aguarde", mensagem:"O ficheiro ainda está a ser processado.", tipo:"aviso" }); return; }
 
-  localStorage.setItem('emailColaboradorBA', email.trim());
+  if (!ehDispositivoPC_()) localStorage.setItem('emailColaboradorBA', email.trim());
   mostrarPopup({ titulo:"A Enviar", mensagem:"A preparar pedido...", tipo:"processando" });
 
   var geoPed = await obterCoordenadasComFallback_(3000);
@@ -4338,6 +4336,13 @@ async function submeterFaltaFuncionario() {
       tipo: "sucesso"
     });
     removerFicheiro();
+    document.getElementById('nomeFuncFalta').value = '';
+    document.getElementById('pinFuncFalta').value = '';
+    if (ehDispositivoPC_()) document.getElementById('emailFuncFalta').value = '';
+    document.getElementById('tipoFaltaFunc').value = '';
+    document.getElementById('obsFuncFalta').value = '';
+    document.getElementById('dataFaltaFuncInicio').value = '';
+    document.getElementById('dataFaltaFuncFim').value = '';
     setTimeout(voltarAoEcraPrincipal, 2500);
     return;
   }
@@ -4355,8 +4360,13 @@ async function submeterFaltaFuncionario() {
     if (r && r.ok) {
       mostrarPopup({ titulo:"Pedido Enviado", mensagem:"A gerência foi notificada. Receberá a resposta por email assim que for analisado.", tipo:"sucesso", autoCloseMs: 4500 });
       removerFicheiro();
+      document.getElementById('nomeFuncFalta').value = '';
       document.getElementById('pinFuncFalta').value = '';
+      if (ehDispositivoPC_()) document.getElementById('emailFuncFalta').value = '';
+      document.getElementById('tipoFaltaFunc').value = '';
       document.getElementById('obsFuncFalta').value = '';
+      document.getElementById('dataFaltaFuncInicio').value = '';
+      document.getElementById('dataFaltaFuncFim').value = '';
       var pvPed = document.getElementById('previewDiasPedido');
       if (pvPed) { pvPed.style.display = 'none'; pvPed.innerHTML = ''; }
       var wrSabPed = document.getElementById('wrapSabadoPedido');
