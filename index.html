@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.33 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.34 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -1962,6 +1962,11 @@
         </div>
         <div class="form-group"><label for="dataInicio">De</label><input type="date" id="dataInicio" class="form-control" onchange="sincronizarDataFim_('dataInicio','dataFim')"></div>
         <div class="form-group"><label for="dataFim">Até</label><input type="date" id="dataFim" class="form-control"></div>
+        <div class="form-group">
+          <label for="emailDestinoPdf">E-mail de Destino (opcional)</label>
+          <input type="text" id="emailDestinoPdf" class="form-control" inputmode="email" placeholder="Vazio = envia para os 2 e-mails da empresa">
+          <small style="opacity:.75;">Podes indicar 1 ou vários e-mails separados por vírgula. Vazio = pontogasparnovo@gmail.com e gasparnovo.lda@gmail.com.</small>
+        </div>
         <button type="button" class="btn btn-primary" onclick="exportarRelatorioPDF()">Gerar PDF</button>
       </div>
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
@@ -5621,8 +5626,21 @@ function exportarRelatorioPDF() {
   var n = document.getElementById('selecaoFuncionario').value;
   var d1 = document.getElementById('dataInicio').value;
   var d2 = document.getElementById('dataFim').value;
+  var emailDestEl = document.getElementById('emailDestinoPdf');
+  var emailDest = emailDestEl ? emailDestEl.value.trim() : '';
   if (!n || !d1 || !d2) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha tudo.', tipo:'erro' }); return; }
   if (d2 < d1) { mostrarPopup({ titulo:'Datas Inválidas', mensagem:'A data final não pode ser anterior à data inicial.', tipo:'erro' }); return; }
+  if (emailDest) {
+    var partes = emailDest.split(/[,;]+/).map(function(x) { return x.trim(); }).filter(Boolean);
+    var reEm = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    for (var pi = 0; pi < partes.length; pi++) {
+      if (!reEm.test(partes[pi])) {
+        mostrarPopup({ titulo:'E-mail Inválido', mensagem:'Verifique o endereço de e-mail: <b>' + esc(partes[pi]) + '</b>', tipo:'erro' });
+        return;
+      }
+    }
+    emailDest = partes.join(', ');
+  }
 
   _exportandoPdf = true;
   var pdfJobId = 'PDFJOB_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
@@ -5633,7 +5651,7 @@ function exportarRelatorioPDF() {
     tipo: 'processando'
   });
 
-  chamarAPIJsonp(adminParams({ action: 'gerarPdf', nome: n, ini: d1, fim: d2, jobId: pdfJobId }), function(r) {
+  chamarAPIJsonp(adminParams({ action: 'gerarPdf', nome: n, ini: d1, fim: d2, emailDestino: emailDest, jobId: pdfJobId }), function(r) {
     if (r && r.ok) {
       if (r.assincrono) {
         var msgAssinc = 'A gerar PDFs no servidor (' + (r.total || 'vários') + ' colaboradores)...<br><span style="font-size:0.78rem; color:var(--text-muted);">A acompanhar progresso em tempo real.</span>';
