@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.31 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.32 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -5895,6 +5895,9 @@ document.addEventListener('keydown', function(ev) {
   var timerScroll2 = null;
   var timerBlur = null;
   var alturaBase = window.innerHeight || 0;
+  var ultimaAlturaVv = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var ultimaAlturaWin = window.innerHeight || 0;
+  var tecladoJaEncolheu = false;
 
   /* Só ativa em campos que realmente abrem o teclado de escrita (nunca em select/date/checkbox) */
   function ehCampoTeclado_(el) {
@@ -5907,6 +5910,7 @@ document.addEventListener('keydown', function(ev) {
   }
 
   function limparEstadoTeclado_() {
+    tecladoJaEncolheu = false;
     document.body.classList.remove('kb-open');
     document.documentElement.style.setProperty('--kb-offset', '0px');
   }
@@ -5915,16 +5919,19 @@ document.addEventListener('keydown', function(ev) {
     /* 1. Se o browser/WebView já encolheu window.innerHeight acima do teclado (resizes-content),
           não precisa de espaço extra no fundo (apenas 32px de respiro). */
     if (alturaBase > 0 && (alturaBase - window.innerHeight) > 110) {
+      tecladoJaEncolheu = true;
       return 32;
     }
     /* 2. Se visualViewport reportar a altura exata do teclado sobreposto (iOS/Chrome), usa esse valor + 24px. */
     if (window.visualViewport) {
       var diffVv = window.innerHeight - window.visualViewport.height - (window.visualViewport.offsetTop || 0);
-      if (diffVv > 80) return Math.round(diffVv + 24);
+      if (diffVv > 80) {
+        tecladoJaEncolheu = true;
+        return Math.round(diffVv + 24);
+      }
     }
     /* 3. Em WebViews Android/APK onde o teclado sobe por cima sem alterar innerHeight nem visualViewport,
-          reserva exatamente a altura típica do teclado (~48% do ecrã) — área 100% tapada pelo teclado,
-          e removida imediatamente assim que o campo perde foco ou o utilizador toca fora. */
+          reserva exatamente a altura típica do teclado (~48% do ecrã) enquanto escreve. */
     return Math.round(Math.min(Math.max(window.innerHeight * 0.48, 300), 420));
   }
 
@@ -5934,8 +5941,6 @@ document.addEventListener('keydown', function(ev) {
     if (container) {
       var cRect = container.getBoundingClientRect();
       var eRect = el.getBoundingClientRect();
-      /* Posiciona o campo a ~72px abaixo do topo do contentor (deixa a etiqueta acima e toda a caixa
-         bem acima do teclado virtual, mesmo para o último campo da página). */
       var alvoY = cRect.top + 72;
       var delta = eRect.top - alvoY;
       if (Math.abs(delta) > 8) {
@@ -5948,6 +5953,30 @@ document.addEventListener('keydown', function(ev) {
     } else {
       try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (eS2) {}
     }
+  }
+
+  function verificarFechoAutomaticoTeclado_() {
+    var winH = window.innerHeight || 0;
+    var vvH = window.visualViewport ? window.visualViewport.height : winH;
+    if (winH > alturaBase) alturaBase = winH;
+
+    var aumentouVv = (vvH - ultimaAlturaVv) > 80;
+    var aumentouWin = (winH - ultimaAlturaWin) > 80;
+    var voltouAoNormal = tecladoJaEncolheu && (alturaBase - winH) < 60 && (winH - vvH) < 60;
+
+    ultimaAlturaVv = vvH;
+    ultimaAlturaWin = winH;
+
+    if (aumentouVv || aumentouWin || voltouAoNormal) {
+      /* Teclado acabou de fechar (ex.: seta para baixo / botão Voltar do Android):
+         retira o foco e repõe o layout imediatamente e sozinho */
+      if (ehCampoTeclado_(document.activeElement)) {
+        try { document.activeElement.blur(); } catch (eBlAuto) {}
+      }
+      limparEstadoTeclado_();
+      return true;
+    }
+    return false;
   }
 
   function ativarParaCampo_(el) {
@@ -5986,11 +6015,9 @@ document.addEventListener('keydown', function(ev) {
       if (!ehCampoTeclado_(document.activeElement)) {
         limparEstadoTeclado_();
       }
-    }, 140);
+    }, 120);
   });
 
-  /* Se o utilizador tocar fora do campo (ex.: para fechar o teclado ou ler o resto do formulário),
-     retira logo o foco e elimina qualquer folga extra no fundo instantaneamente */
   document.addEventListener('touchstart', function(ev) {
     if (!document.body.classList.contains('kb-open')) return;
     var ativo = document.activeElement;
@@ -6001,36 +6028,20 @@ document.addEventListener('keydown', function(ev) {
     }
   }, { passive: true });
 
-  window.addEventListener('resize', function() {
-    if (window.innerHeight > alturaBase) alturaBase = window.innerHeight;
+  function aoRedimensionarViewport_() {
+    if (verificarFechoAutomaticoTeclado_()) return;
     if (!ehCampoTeclado_(document.activeElement)) {
       limparEstadoTeclado_();
       return;
     }
-    /* Se o teclado fechou via botão Voltar do Android (altura voltou ao normal), limpa logo */
-    if (alturaBase > 0 && (alturaBase - window.innerHeight) < 60 && window.visualViewport) {
-      var diffVvR = window.innerHeight - window.visualViewport.height;
-      if (diffVvR < 60) {
-        try { document.activeElement.blur(); } catch (eBr) {}
-        limparEstadoTeclado_();
-        return;
-      }
-    }
-    var fR = calcularFolgaTeclado_();
-    document.documentElement.style.setProperty('--kb-offset', fR + 'px');
+    var fNow = calcularFolgaTeclado_();
+    document.documentElement.style.setProperty('--kb-offset', fNow + 'px');
     posicionarCampoAcimaTeclado_(document.activeElement);
-  });
+  }
 
+  window.addEventListener('resize', aoRedimensionarViewport_);
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', function() {
-      if (!ehCampoTeclado_(document.activeElement)) {
-        limparEstadoTeclado_();
-        return;
-      }
-      var fV = calcularFolgaTeclado_();
-      document.documentElement.style.setProperty('--kb-offset', fV + 'px');
-      posicionarCampoAcimaTeclado_(document.activeElement);
-    });
+    window.visualViewport.addEventListener('resize', aoRedimensionarViewport_);
   }
 })();
 </script>
