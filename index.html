@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.29 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.30 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -326,20 +326,22 @@
       flex-shrink: 0;
     }
 
-    /* ═══ PROTEÇÃO ANTI-SOBREPOSIÇÃO DO TECLADO VIRTUAL EM SMARTPHONES / APK ═══ */
+    /* ═══ PROTEÇÃO ANTI-SOBREPOSIÇÃO DO TECLADO VIRTUAL EM SMARTPHONES / APK ═══
+     * Só adiciona padding-bottom igual à sobreposição REAL do teclado (--kb-offset),
+     * sem criar espaço em branco visível quando o teclado fecha ou o browser já redimensionou. */
     :root { --kb-offset: 0px; }
     body.kb-open .content-section {
-      padding-bottom: calc(var(--kb-offset, 0px) + 140px) !important;
-      scroll-padding-bottom: calc(var(--kb-offset, 0px) + 110px);
+      padding-bottom: calc(var(--kb-offset, 0px) + 28px) !important;
+      scroll-padding-bottom: calc(var(--kb-offset, 0px) + 28px);
     }
     body.kb-open .toast-overlay {
       align-items: flex-start !important;
       padding-top: 20px;
-      padding-bottom: calc(var(--kb-offset, 0px) + 28px);
+      padding-bottom: calc(var(--kb-offset, 0px) + 20px);
       overflow-y: auto;
     }
     body.kb-open .toast-card {
-      max-height: calc(100dvh - var(--kb-offset, 0px) - 44px);
+      max-height: calc(100dvh - var(--kb-offset, 0px) - 40px);
     }
     body.kb-open .app-footer {
       display: none !important;
@@ -5902,18 +5904,26 @@ document.addEventListener('keydown', function(ev) {
     return ['checkbox', 'radio', 'file', 'hidden', 'button', 'submit', 'reset', 'range', 'color'].indexOf(tp) === -1;
   }
 
-  function calcularOffsetTeclado_() {
-    var kb = 0;
+  function limparEstadoTeclado_() {
+    document.body.classList.remove('kb-open');
+    document.documentElement.style.setProperty('--kb-offset', '0px');
+  }
+
+  function obterSobreposicaoRealTeclado_() {
+    /* Mede APENAS a sobreposição real (ex.: iOS/WebView que não encolhe innerHeight).
+       Quando interactive-widget=resizes-content já encolheu innerHeight, devolve 0
+       para não gerar espaço em branco extra no fundo do formulário. */
     if (window.visualViewport) {
       var diffVv = window.innerHeight - window.visualViewport.height - (window.visualViewport.offsetTop || 0);
-      if (diffVv > 80) kb = Math.round(diffVv);
+      if (diffVv > 80) return Math.round(diffVv);
     }
-    /* Se o WebView/Android não reportar visualViewport mas o campo estiver focado,
-       garante folga mínima para permitir scroll completo acima do teclado */
-    if (kb === 0 && alturaBase > 0 && (alturaBase - window.innerHeight) < 80) {
-      kb = Math.round(Math.min(Math.max(window.innerHeight * 0.42, 240), 360));
-    }
-    return kb;
+    return 0;
+  }
+
+  function tecladoEstaAberto_() {
+    if (obterSobreposicaoRealTeclado_() > 80) return true;
+    if (alturaBase > 0 && (alturaBase - window.innerHeight) > 100) return true;
+    return false;
   }
 
   function centrarCampoVisivel_(el) {
@@ -5925,12 +5935,11 @@ document.addEventListener('keydown', function(ev) {
       var visH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var topoVisivel = Math.max(cRect.top, 0);
       var fundoVisivel = Math.min(cRect.bottom, visH);
-      var alturaUtil = Math.max(fundoVisivel - topoVisivel, 120);
-      /* Posiciona o campo no terço superior (~32% da área útil acima do teclado)
-         para manter visível tanto a etiqueta acima como o texto que está a escrever */
-      var alvoY = topoVisivel + Math.min(alturaUtil * 0.34, 150);
+      var alturaUtil = Math.max(fundoVisivel - topoVisivel, 100);
+      /* Mantém a linha em edição bem visível acima do teclado (terço superior da área útil) */
+      var alvoY = topoVisivel + Math.min(alturaUtil * 0.32, 130);
       var delta = eRect.top - alvoY;
-      if (Math.abs(delta) > 12) {
+      if (eRect.bottom > fundoVisivel - 16 || eRect.top < topoVisivel + 12 || Math.abs(delta) > 24) {
         try {
           container.scrollBy({ top: delta, behavior: 'smooth' });
         } catch (eSc) {
@@ -5942,23 +5951,25 @@ document.addEventListener('keydown', function(ev) {
     }
   }
 
+  function sincronizarTeclado_(el) {
+    var kbOverlap = obterSobreposicaoRealTeclado_();
+    var aberto = tecladoEstaAberto_();
+    if (aberto && ehCampoEditavel_(el || document.activeElement)) {
+      document.documentElement.style.setProperty('--kb-offset', kbOverlap + 'px');
+      document.body.classList.add('kb-open');
+      centrarCampoVisivel_(el || document.activeElement);
+    } else if (!aberto) {
+      if (window.innerHeight > alturaBase) alturaBase = window.innerHeight;
+      limparEstadoTeclado_();
+    }
+  }
+
   function agendarAjuste_(el) {
     clearTimeout(timerBlur);
     clearTimeout(timerScroll1);
     clearTimeout(timerScroll2);
-    var kb = calcularOffsetTeclado_();
-    document.documentElement.style.setProperty('--kb-offset', kb + 'px');
-    document.body.classList.add('kb-open');
-    timerScroll1 = setTimeout(function() {
-      var kbNow = calcularOffsetTeclado_();
-      document.documentElement.style.setProperty('--kb-offset', kbNow + 'px');
-      centrarCampoVisivel_(el);
-    }, 120);
-    timerScroll2 = setTimeout(function() {
-      var kbNow2 = calcularOffsetTeclado_();
-      document.documentElement.style.setProperty('--kb-offset', kbNow2 + 'px');
-      centrarCampoVisivel_(el);
-    }, 360);
+    timerScroll1 = setTimeout(function() { sincronizarTeclado_(el); }, 140);
+    timerScroll2 = setTimeout(function() { sincronizarTeclado_(el); }, 380);
   }
 
   document.addEventListener('focusin', function(ev) {
@@ -5968,33 +5979,25 @@ document.addEventListener('keydown', function(ev) {
 
   document.addEventListener('input', function(ev) {
     if (!ev.target || ev.target.tagName.toLowerCase() !== 'textarea') return;
-    centrarCampoVisivel_(ev.target);
+    if (tecladoEstaAberto_()) centrarCampoVisivel_(ev.target);
   });
 
   document.addEventListener('focusout', function() {
     clearTimeout(timerBlur);
     timerBlur = setTimeout(function() {
       if (!ehCampoEditavel_(document.activeElement)) {
-        document.body.classList.remove('kb-open');
-        document.documentElement.style.setProperty('--kb-offset', '0px');
+        limparEstadoTeclado_();
       }
-    }, 180);
+    }, 150);
+  });
+
+  window.addEventListener('resize', function() {
+    sincronizarTeclado_(document.activeElement);
   });
 
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', function() {
-      if (ehCampoEditavel_(document.activeElement)) {
-        var kb = calcularOffsetTeclado_();
-        document.documentElement.style.setProperty('--kb-offset', kb + 'px');
-        document.body.classList.add('kb-open');
-        centrarCampoVisivel_(document.activeElement);
-      } else {
-        var diffFech = window.innerHeight - window.visualViewport.height;
-        if (diffFech < 80) {
-          document.body.classList.remove('kb-open');
-          document.documentElement.style.setProperty('--kb-offset', '0px');
-        }
-      }
+      sincronizarTeclado_(document.activeElement);
     });
   }
 })();
