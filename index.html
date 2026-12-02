@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.32 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.33 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -327,18 +327,17 @@
     }
 
     /* ═══ PROTEÇÃO ANTI-SOBREPOSIÇÃO DO TECLADO VIRTUAL EM SMARTPHONES / APK ═══
-     * Só ativa enquanto um campo de digitação (input texto / textarea) está focado.
-     * A folga extra fica atrás do teclado para permitir subir o último campo acima dele,
-     * e desaparece imediatamente ao sair do campo (zero espaço branco quando fechado). */
+     * Usa VirtualKeyboard API (env(keyboard-inset-height)) + --kb-offset exato.
+     * Desaparece no mesmo instante quando o teclado desce (zero espaço branco). */
     :root { --kb-offset: 0px; }
     body.kb-open .content-section {
-      padding-bottom: var(--kb-offset, 48vh) !important;
-      scroll-padding-bottom: var(--kb-offset, 48vh);
+      padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 24px) !important;
+      scroll-padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 24px);
     }
     body.kb-open .toast-overlay {
       align-items: flex-start !important;
       padding-top: 18px;
-      padding-bottom: var(--kb-offset, 45vh);
+      padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 20px);
       overflow-y: auto;
     }
     body.kb-open .toast-card {
@@ -5898,6 +5897,35 @@ document.addEventListener('keydown', function(ev) {
   var ultimaAlturaVv = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   var ultimaAlturaWin = window.innerHeight || 0;
   var tecladoJaEncolheu = false;
+  var vkNativoAtivo = false;
+  var vkAlturaAtual = 0;
+
+  /* API nativa VirtualKeyboard (Android Chrome / WebView modernos):
+     notifica em tempo real a altura exata ao abrir e ao fechar na setinha para baixo */
+  if ('virtualKeyboard' in navigator && navigator.virtualKeyboard) {
+    try {
+      navigator.virtualKeyboard.overlaysContent = true;
+      navigator.virtualKeyboard.addEventListener('geometrychange', function(ev) {
+        vkNativoAtivo = true;
+        var rect = (ev && ev.target && ev.target.boundingRect) ? ev.target.boundingRect : navigator.virtualKeyboard.boundingRect;
+        var hVk = Math.round((rect && rect.height) ? rect.height : 0);
+        vkAlturaAtual = hVk;
+        if (hVk > 40) {
+          document.documentElement.style.setProperty('--kb-offset', hVk + 'px');
+          document.body.classList.add('kb-open');
+          if (ehCampoTeclado_(document.activeElement)) {
+            posicionarCampoAcimaTeclado_(document.activeElement);
+          }
+        } else {
+          /* Teclado acabou de baixar (seta para baixo / Voltar): repõe imediatamente sozinho */
+          if (ehCampoTeclado_(document.activeElement)) {
+            try { document.activeElement.blur(); } catch (eBlVk) {}
+          }
+          limparEstadoTeclado_();
+        }
+      });
+    } catch (eVk) {}
+  }
 
   /* Só ativa em campos que realmente abrem o teclado de escrita (nunca em select/date/checkbox) */
   function ehCampoTeclado_(el) {
@@ -5916,23 +5944,19 @@ document.addEventListener('keydown', function(ev) {
   }
 
   function calcularFolgaTeclado_() {
-    /* 1. Se o browser/WebView já encolheu window.innerHeight acima do teclado (resizes-content),
-          não precisa de espaço extra no fundo (apenas 32px de respiro). */
+    if (vkNativoAtivo) return vkAlturaAtual > 40 ? vkAlturaAtual : 0;
     if (alturaBase > 0 && (alturaBase - window.innerHeight) > 110) {
       tecladoJaEncolheu = true;
-      return 32;
+      return 8;
     }
-    /* 2. Se visualViewport reportar a altura exata do teclado sobreposto (iOS/Chrome), usa esse valor + 24px. */
     if (window.visualViewport) {
       var diffVv = window.innerHeight - window.visualViewport.height - (window.visualViewport.offsetTop || 0);
       if (diffVv > 80) {
         tecladoJaEncolheu = true;
-        return Math.round(diffVv + 24);
+        return Math.round(diffVv);
       }
     }
-    /* 3. Em WebViews Android/APK onde o teclado sobe por cima sem alterar innerHeight nem visualViewport,
-          reserva exatamente a altura típica do teclado (~48% do ecrã) enquanto escreve. */
-    return Math.round(Math.min(Math.max(window.innerHeight * 0.48, 300), 420));
+    return Math.round(Math.min(Math.max(window.innerHeight * 0.44, 280), 380));
   }
 
   function posicionarCampoAcimaTeclado_(el) {
