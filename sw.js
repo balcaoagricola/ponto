@@ -7,7 +7,7 @@
  *            e compatibilidade total com PC, Tablet, Smartphone e APK.
  * ============================================================================
  */
-const CACHE_NAME = 'ponto-balcao-agricola-v12.30';
+const CACHE_NAME = 'ponto-balcao-agricola-v12.31';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
