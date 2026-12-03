@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.35 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.36 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -3187,6 +3187,31 @@ function obterIdentificacaoPC() {
   return hw.length ? (so + ' [' + hw.join(' · ') + ']') : so;
 }
 
+function obterSistemaBrowserPC() {
+  var ua = navigator.userAgent || '';
+  var so = 'PC';
+  if (_pcInfoAutoCache) {
+    so = _pcInfoAutoCache.replace(/\s*·\s*(x86|arm)[-_]?\d*$/i, '').trim() || _pcInfoAutoCache;
+  } else if (/Windows NT 10\.0|Windows NT 11\.0/i.test(ua)) {
+    so = 'Windows 10/11';
+  } else if (/Windows/i.test(ua)) {
+    so = 'Windows';
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    so = 'macOS';
+  } else if (/CrOS/i.test(ua)) {
+    so = 'ChromeOS';
+  } else if (/Linux/i.test(ua)) {
+    so = 'Linux';
+  }
+  var nav = '';
+  if (/Edg\//i.test(ua)) nav = 'Edge';
+  else if (/OPR\//i.test(ua)) nav = 'Opera';
+  else if (/Chrome\//i.test(ua)) nav = 'Chrome';
+  else if (/Firefox\//i.test(ua)) nav = 'Firefox';
+  else if (/Safari\//i.test(ua)) nav = 'Safari';
+  return nav ? (so + ' · ' + nav) : so;
+}
+
 function obterDetalhesDispositivo() {
   var ua = navigator.userAgent || '';
   if (/iPhone/i.test(ua)) return 'Apple iPhone';
@@ -3669,7 +3694,7 @@ async function registarPonto() {
     lon = gpsOn.lon || 0;
   }
 
-  var _dispPonto = obterDetalhesDispositivo();
+  var _dispPonto = (isPc && _pcNomeDef) ? obterSistemaBrowserPC() : obterDetalhesDispositivo();
   var _idUnicoOnline = 'ON_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
   var _payloadPonto = {
     action: "salvarPontoPorPin",
