@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.34 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.35 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -3081,6 +3081,25 @@ function obterCoordenadasComFallback_(timeoutMs) {
 }
 
 var _pcInfoAutoCache = '';
+var _mobileModelCache = '';
+try { _mobileModelCache = String(localStorage.getItem('MOBILE_MODEL_CACHE_V1') || '').trim(); } catch (eMmC) {}
+
+function _formatarMarcaModelo_(raw) {
+  var m = String(raw || '').replace(/^[a-z]{2}[-_][a-z]{2};\s*/i, '').trim();
+  if (!m || m.length < 2 || m.length > 50 || /^(wv|K|Linux|Mobile|Android)$/i.test(m)) return '';
+  if (/^SM-[A-Z0-9]+/i.test(m)) return 'Samsung ' + m.toUpperCase();
+  if (/^Pixel\s+/i.test(m)) return 'Google ' + m;
+  if (/^(Redmi|POCO|Mi)\b/i.test(m)) return 'Xiaomi ' + m;
+  if (/^Xiaomi\b/i.test(m)) return m;
+  if (/^(2[0-9]{3}[A-Z0-9]{4,9}|M2\d{3}[A-Z0-9]{3,7})$/i.test(m)) return 'Xiaomi ' + m.toUpperCase();
+  if (/^RMX\d+/i.test(m)) return 'Realme ' + m.toUpperCase();
+  if (/^CPH\d+/i.test(m)) return 'Oppo ' + m.toUpperCase();
+  if (/^V\d{4}[A-Z]?$/i.test(m)) return 'Vivo ' + m.toUpperCase();
+  if (/^moto\b/i.test(m)) return 'Motorola ' + m;
+  if (/^(HUAWEI|HONOR|OnePlus|ONEPLUS|Nokia|Motorola|Samsung|Realme|Oppo|Vivo|Google|Sony|ASUS|Nothing|TCL)\b/i.test(m)) return m;
+  return m;
+}
+
 (function iniciarDetecaoAutomaticaPC_() {
   try {
     if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
@@ -3091,6 +3110,13 @@ var _pcInfoAutoCache = '';
           var arch = (u && u.architecture) ? String(u.architecture) : '';
           var bits = (u && u.bitness) ? String(u.bitness) : '';
           var mod = (u && u.model) ? String(u.model).trim() : '';
+          if (mod) {
+            var fmtMob = _formatarMarcaModelo_(mod);
+            if (fmtMob) {
+              _mobileModelCache = fmtMob;
+              try { localStorage.setItem('MOBILE_MODEL_CACHE_V1', fmtMob); } catch (eLsMm) {}
+            }
+          }
           if (plat === 'Windows' && ver) {
             var major = parseInt(ver.split('.')[0], 10);
             if (!isNaN(major)) plat = major >= 13 ? 'Windows 11' : 'Windows 10';
@@ -3165,6 +3191,7 @@ function obterDetalhesDispositivo() {
   var ua = navigator.userAgent || '';
   if (/iPhone/i.test(ua)) return 'Apple iPhone';
   if (/iPad/i.test(ua)) return 'Apple iPad';
+  if (/Android/i.test(ua) && _mobileModelCache) return _mobileModelCache;
   var samsung = ua.match(/SM-[A-Z0-9]+/i); if (samsung) return 'Samsung ' + samsung[0].toUpperCase();
   var pixel = ua.match(/Pixel\s+[A-Za-z0-9]+/i); if (pixel) return 'Google ' + pixel[0];
   var redmi = ua.match(/Redmi\s+[A-Za-z0-9\s]+?(?=Build|\))/i); if (redmi) return 'Xiaomi ' + redmi[0].trim();
@@ -3178,12 +3205,10 @@ function obterDetalhesDispositivo() {
   var vivo = ua.match(/\bV\d{4}[A-Z]?\b/); if (vivo) return 'Vivo ' + vivo[0];
   var android = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\s*\))/i);
   if (android && android[1]) {
-    var model = android[1].replace(/^[a-z]{2}[-_][a-z]{2};\s*/i, '').trim();
-    if (model && model.length > 1 && model.length < 40 && !/^(wv|K|Linux|Mobile|Android)$/i.test(model)) {
-      if (/^\d{4,5}[A-Z0-9]{3,8}$/i.test(model)) return 'Xiaomi ' + model;
-      return model;
-    }
+    var fmt = _formatarMarcaModelo_(android[1]);
+    if (fmt) return fmt;
   }
+  if (/Android/i.test(ua)) return 'Smartphone Android';
   if (/Windows|CrOS|Macintosh|Linux/i.test(ua)) return obterIdentificacaoPC();
   return 'Desconhecido';
 }
