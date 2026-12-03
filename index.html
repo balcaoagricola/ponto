@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.37 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.38 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -2849,7 +2849,7 @@ document.addEventListener('visibilitychange', function() {
     atualizarEstadoRedeUI_();
     if (_alertasBrowserAtivos && (tokenAdminSessao || tokenAlertasSessao || senhaAdminSessao)) {
       iniciarMonitorAlertasSessao_();
-      setTimeout(function() { _executarPollAlertas_(false); }, 800);
+      setTimeout(function() { _executarPollAlertas_(true); }, 800);
     }
     if (navigator.onLine && (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0)) {
       sincronizarFilaOffline();
@@ -4724,12 +4724,32 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
   return 'inapp';
 }
 
-function emitirAlertaDashboard_(titulo, corpo, categoria, aoClicar) {
+function _jaEmitiuAlertaChave_(chave) {
+  if (!chave) return false;
+  var LS_DEDUP = 'PONTO_ALERTAS_ENVIADOS_V1';
+  var agora = Date.now();
+  var mapa = lerJsonSeguro(LS_DEDUP, {}) || {};
+  /* Limpa chaves com mais de 24h */
+  var limpo = {};
+  for (var k in mapa) {
+    if (Object.prototype.hasOwnProperty.call(mapa, k) && (agora - (mapa[k] || 0)) < 86400000) {
+      limpo[k] = mapa[k];
+    }
+  }
+  if (limpo[chave]) return true;
+  limpo[chave] = agora;
+  gravarJsonSeguro(LS_DEDUP, limpo);
+  return false;
+}
+
+function emitirAlertaDashboard_(titulo, corpo, categoria, aoClicar, tagEstavel) {
   if (!_alertasBrowserAtivos) return;
+  var chaveDedup = tagEstavel || ((categoria || 'info') + '|' + titulo + '|' + corpo);
+  if (_jaEmitiuAlertaChave_(chaveDedup)) return;
   try { vibrarTecla_([60, 80, 60]); } catch (eV) {}
   tocarSomAlerta_(categoria);
   mostrarBannerAlertaVivo_(titulo, corpo, categoria, aoClicar);
-  enviarNotificacaoSistemaAndroid_(titulo, corpo, 'ponto-' + (categoria || 'info') + '-' + Date.now());
+  enviarNotificacaoSistemaAndroid_(titulo, corpo, tagEstavel || ('ponto-' + (categoria || 'info') + '-' + Date.now()));
 }
 
 var _monitorAlertasTimer = null;
@@ -4822,6 +4842,7 @@ function detetarNovidadesDashboard_(anterior, novo) {
     /* Se mudou o dia entre o snapshot anterior e o atual, apenas atualiza a base sem disparar falsos alertas */
     if (anterior.dataHojeIso && novo.dataHojeIso && anterior.dataHojeIso !== novo.dataHojeIso) return;
 
+    var dataRef = String(novo.dataHojeIso || '').trim();
     var pAnt = anterior.totalPedidosPendentes || 0;
     var pNov = novo.totalPedidosPendentes || 0;
     if (pNov > pAnt) {
@@ -4829,7 +4850,8 @@ function detetarNovidadesDashboard_(anterior, novo) {
         '📩 Novo Pedido de Ausência',
         'Tem agora ' + pNov + ' pedido(s) pendente(s). Toque para abrir.',
         'pedido',
-        function() { abrirSubModulo('pedidos'); carregarPedidosPendentes(); }
+        function() { abrirSubModulo('pedidos'); carregarPedidosPendentes(); },
+        'ponto-ped-' + dataRef + '-' + pNov
       );
     }
     var mapaAnt = {};
@@ -4839,7 +4861,9 @@ function detetarNovidadesDashboard_(anterior, novo) {
         emitirAlertaDashboard_(
           (e.aberto ? '🟢 Entrada · ' : '🔴 Saída · ') + e.nome,
           'Picagens hoje: ' + e.picagens,
-          e.aberto ? 'entrada' : 'saida'
+          e.aberto ? 'entrada' : 'saida',
+          null,
+          'ponto-pic-' + dataRef + '-' + e.nome + '-' + e.picagens
         );
       }
     });
