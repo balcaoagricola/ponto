@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.36 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.37 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -2067,6 +2067,7 @@ var APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwO33X2VgI6XIZz60-
 var senhaAdminSessao = "";
 var tokenAdminSessao = "";
 var tokenAlertasSessao = "";
+try { tokenAlertasSessao = String(localStorage.getItem('PONTO_ALERTAS_TOKEN_V1') || '').trim(); } catch (eTkA) {}
 var emProcessamento = false;
 var listaFuncionariosCache = [];
 var mapaFiliaisFuncionarios = {};
@@ -3370,7 +3371,10 @@ function tentarEntrarAdmin() {
   chamarAPIJsonp({ action: "verificarSenha", senha: s }, function(r) {
     if (r && r.ok) {
       senhaAdminSessao = s; tokenAdminSessao = r.token || "";
-      if (_alertasBrowserAtivos && tokenAdminSessao) tokenAlertasSessao = tokenAdminSessao;
+      if (_alertasBrowserAtivos && tokenAdminSessao) {
+        tokenAlertasSessao = tokenAdminSessao;
+        try { localStorage.setItem('PONTO_ALERTAS_TOKEN_V1', tokenAlertasSessao); } catch (eTkS1) {}
+      }
       fecharToast();
       document.getElementById('section-ponto').classList.remove('active');
       document.getElementById('section-falta-func').classList.remove('active');
@@ -3408,8 +3412,10 @@ function voltarAoEcraPrincipal() {
   if (!_alertasBrowserAtivos) {
     pararMonitorAlertasSessao_();
     tokenAlertasSessao = "";
+    try { localStorage.removeItem('PONTO_ALERTAS_TOKEN_V1'); } catch (eTkR1) {}
   } else if (tokenAdminSessao) {
     tokenAlertasSessao = tokenAdminSessao;
+    try { localStorage.setItem('PONTO_ALERTAS_TOKEN_V1', tokenAlertasSessao); } catch (eTkS2) {}
   }
   senhaAdminSessao = ""; tokenAdminSessao = ""; removerFicheiro();
   document.getElementById('section-admin').classList.remove('active');
@@ -4765,7 +4771,10 @@ async function alternarAlertasBrowser_() {
   if (_alertasBrowserAtivos) {
     _alertasBrowserAtivos = false;
     tokenAlertasSessao = "";
-    try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '0'); } catch (e) {}
+    try {
+      localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '0');
+      localStorage.removeItem('PONTO_ALERTAS_TOKEN_V1');
+    } catch (e) {}
     atualizarBotaoAlertasUI_();
     pararMonitorAlertasSessao_();
     iniciarAutoRefreshDashboard_();
@@ -4774,7 +4783,10 @@ async function alternarAlertasBrowser_() {
   }
 
   _alertasBrowserAtivos = true;
-  if (tokenAdminSessao) tokenAlertasSessao = tokenAdminSessao;
+  if (tokenAdminSessao) {
+    tokenAlertasSessao = tokenAdminSessao;
+    try { localStorage.setItem('PONTO_ALERTAS_TOKEN_V1', tokenAlertasSessao); } catch (eTkS3) {}
+  }
   try { localStorage.setItem('PONTO_ALERTAS_BROWSER_V1', '1'); } catch (e) {}
   atualizarBotaoAlertasUI_();
   iniciarMonitorAlertasSessao_();
