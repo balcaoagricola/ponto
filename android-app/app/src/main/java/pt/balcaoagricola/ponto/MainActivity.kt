@@ -11,7 +11,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -59,6 +61,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraImageUri: Uri? = null
     private var notifCounter = 100
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -134,12 +137,33 @@ class MainActivity : AppCompatActivity() {
         pedirPermissoesEssenciais()
         configurarWebView()
         configurarBotaoVoltar()
+        registarMonitorRede()
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(APP_URL)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.settings.cacheMode = if (temInternet()) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
+        }
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.onPause()
+        }
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        desregistarMonitorRede()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -163,6 +187,8 @@ class MainActivity : AppCompatActivity() {
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
         settings.setSupportZoom(false)
+        /* Mantém o layout e teclado numérico sempre proporcionais mesmo com fonte grande nas definições do Android */
+        settings.textZoom = 100
 
         /* Garante que marca e modelo reais do smartphone aparecem sempre no User-Agent */
         val marca = Build.MANUFACTURER.orEmpty().trim()
@@ -303,6 +329,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun registarMonitorRede() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val req = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    runOnUiThread {
+                        if (::webView.isInitialized) {
+                            webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
+                            webView.evaluateJavascript("window.dispatchEvent(new Event('online'));", null)
+                        }
+                    }
+                }
+            }
+            cm.registerNetworkCallback(req, cb)
+            networkCallback = cb
+        } catch (_: Exception) {}
+    }
+
+    private fun desregistarMonitorRede() {
+        try {
+            val cb = networkCallback ?: return
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            cm.unregisterNetworkCallback(cb)
+            networkCallback = null
+        } catch (_: Exception) {}
+    }
+
     private fun temInternet(): Boolean {
         return try {
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -375,7 +431,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val intent = Intent(ctx, MainActivity::class.java).apply {
+            val intent = Intent(ctx, MainActivity.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
