@@ -1,4 +1,4 @@
-name: Build APK Assinada (Ponto Balcão Agrícola)
+name: Build APK Assinada (Ponto Digital)
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Gerar ícones oficiais Android a partir de logo.png
+      - name: Gerar ícones adaptativos e clássicos a partir de logo.png
         run: |
           python3 -c "import PIL" 2>/dev/null || pip3 install --break-system-packages pillow
           python3 - <<'PY'
@@ -39,48 +39,65 @@ jobs:
           src = "logo.png"
           img = Image.open(src).convert("RGBA")
           sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
           }
           base = "android-app/app/src/main/res"
-          for folder, sz in sizes.items():
+          for folder, (sz, fg_sz) in sizes.items():
               out_dir = os.path.join(base, folder)
               os.makedirs(out_dir, exist_ok=True)
+              # Ícone clássico (Android 7)
               bg = Image.new("RGBA", (sz, sz), (255, 255, 255, 255))
-              pad = int(sz * 0.10)
-              inner = sz - 2 * pad
+              pad = int(sz * 0.12)
               logo = img.copy()
-              logo.thumbnail((inner, inner), Image.Resampling.LANCZOS)
-              x = (sz - logo.width) // 2
-              y = (sz - logo.height) // 2
-              bg.paste(logo, (x, y), logo)
+              logo.thumbnail((sz - 2 * pad, sz - 2 * pad), Image.Resampling.LANCZOS)
+              bg.paste(logo, ((sz - logo.width) // 2, (sz - logo.height) // 2), logo)
               bg.save(os.path.join(out_dir, "ic_launcher.png"))
               bg.save(os.path.join(out_dir, "ic_launcher_round.png"))
-          print("Ícones Android gerados com sucesso!")
+
+              # Foreground adaptativo (safe-zone 66/108dp para Android 8 até 17 — nunca corta!)
+              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              safe = int(fg_sz * 0.56)
+              logo_fg = img.copy()
+              logo_fg.thumbnail((safe, safe), Image.Resampling.LANCZOS)
+              fg.paste(logo_fg, ((fg_sz - logo_fg.width) // 2, (fg_sz - logo_fg.height) // 2), logo_fg)
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+          print("Ícones adaptativos e clássicos gerados com sucesso!")
           PY
 
-      - name: Gerar chave de assinatura Release (Keystore)
+      - name: Preparar chave de assinatura Release (Secret permanente ou fallback)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          keytool -genkeypair -v \
-            -keystore "${{ runner.temp }}/ponto-release.jks" \
-            -storepass "BalcaoAgricola2026!" \
-            -keypass "BalcaoAgricola2026!" \
-            -alias "ponto_key" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Balcao Agricola, OU=TI, O=Gaspar e Novo Lda, L=Pataias, ST=Leiria, C=PT"
+          KS_FILE="${{ runner.temp }}/ponto-release.jks"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 --decode > "$KS_FILE"
+            echo "Keystore permanente carregada dos GitHub Secrets!"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storepass "${KS_PASS:-BalcaoAgricola2026!}" \
+              -keypass "${KS_PASS:-BalcaoAgricola2026!}" \
+              -alias "${KS_ALIAS:-ponto_key}" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Ponto Digital, OU=TI, O=Gaspar e Novo Lda, L=Pataias, ST=Leiria, C=PT"
+            echo "Keystore temporária gerada (adicione ANDROID_KEYSTORE_BASE64 nos Secrets para updates sem desinstalar)."
+          fi
 
       - name: Compilar e assinar APK Release
         working-directory: android-app
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/ponto-release.jks
-          KEYSTORE_PASSWORD: BalcaoAgricola2026!
-          KEY_ALIAS: ponto_key
-          KEY_PASSWORD: BalcaoAgricola2026!
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'BalcaoAgricola2026!' }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'ponto_key' }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'BalcaoAgricola2026!' }}
         run: |
           gradle assembleRelease --no-daemon
 
@@ -96,23 +113,24 @@ jobs:
       - name: Publicar APK nos Artifacts do GitHub Actions
         uses: actions/upload-artifact@v4
         with:
-          name: Ponto-Balcao-Agricola-APK-Assinada
+          name: Ponto-Digital-APK-Assinada
           path: Ponto-Balcao-Agricola-signed.apk
           retention-days: 90
 
       - name: Publicar APK em GitHub Release (download direto em 1 clique)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v12.39
-          name: "Ponto · Balcão Agrícola APK (v12.39)"
+          tag_name: apk-v12.41
+          name: "Ponto Digital · Balcão Agrícola APK (v12.41)"
           body: |
-            APK oficial assinada do **Sistema de Ponto · Balcão Agrícola (v12.39)**.
+            APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.41)**.
 
-            **Inclui:**
-            - Compatível com Android 7.0 até Android 17 (todos os smartphones)
-            - Teclado virtual 100% nativo (`WindowInsetsCompat.Type.ime()`) — zero campos tapados e zero espaço branco
-            - Notificações nativas Android (`window.Android.showNotification`)
-            - GPS de alta precisão, câmara nativa e upload de comprovativos (PDF/fotos)
-            - Ícone oficial do Balcão Agrícola
+            **Novidades v12.41:**
+            - Ícone adaptativo oficial Android 8–17 (nunca corta nos cantos)
+            - Ecrã de abertura (Splash Screen) institucional suave
+            - Botão direto para abrir as Definições de GPS se a localização estiver desligada
+            - Ícone monocromático branco oficial na barra de notificações
+            - Suporte a keystore permanente via GitHub Secrets (`ANDROID_KEYSTORE_BASE64`)
+            - Teclado nativo (`WindowInsetsCompat.Type.ime()`), Modo Offline (`NetworkCallback`) e Notificações nativas
           files: Ponto-Balcao-Agricola-signed.apk
           make_latest: true
