@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.45 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.46 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -2143,27 +2143,33 @@ function atualizarModoDispositivoUI_() {
 }
 
 var LS_LAST_GPS = "PONTO_LAST_GPS_V1";
-function guardarUltimoGps_(lat, lon) {
+function guardarUltimoGps_(lat, lon, acc) {
   if (!lat || !lon) return;
-  gravarJsonSeguro(LS_LAST_GPS, { lat: Number(lat), lon: Number(lon), ts: Date.now() });
+  var accVal = (typeof acc === 'number' && !isNaN(acc) && acc > 0) ? Math.round(acc) : 999;
+  gravarJsonSeguro(LS_LAST_GPS, { lat: Number(lat), lon: Number(lon), acc: accVal, ts: Date.now() });
 }
-function obterUltimoGpsValido_(maxIdadeMs) {
+function limparUltimoGps_() {
+  try { localStorage.removeItem(LS_LAST_GPS); } catch (e) {}
+}
+function obterUltimoGpsValido_(maxIdadeMs, maxAccM) {
   var g = lerJsonSeguro(LS_LAST_GPS, null);
   if (!g || !g.lat || !g.lon || !g.ts) return null;
-  if ((Date.now() - g.ts) > (maxIdadeMs || 600000)) return null;
-  return { lat: Number(g.lat), lon: Number(g.lon) };
+  if ((Date.now() - g.ts) > (maxIdadeMs || 60000)) return null;
+  var limAcc = maxAccM || 100;
+  if (typeof g.acc === 'number' && g.acc > limAcc) return null;
+  return { lat: Number(g.lat), lon: Number(g.lon), acc: Number(g.acc) || 999 };
 }
 var _gpsPreWarmPromise = null;
 function preAquecerGpsSmartphone_() {
   if (ehDispositivoPC_()) return null;
   if (_gpsPreWarmPromise) return _gpsPreWarmPromise;
-  var jaFresco = obterUltimoGpsValido_(45000);
+  var jaFresco = obterUltimoGpsValido_(35000, 80);
   if (jaFresco) return Promise.resolve(jaFresco);
   try {
     if (navigator && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
       _gpsPreWarmPromise = new Promise(function(resolve) {
         var done = false;
-        var t = setTimeout(function() { if (!done) { done = true; _gpsPreWarmPromise = null; resolve(null); } }, 3200);
+        var t = setTimeout(function() { if (!done) { done = true; _gpsPreWarmPromise = null; resolve(null); } }, 4000);
         try {
           navigator.geolocation.getCurrentPosition(
             function(p) {
@@ -2172,8 +2178,9 @@ function preAquecerGpsSmartphone_() {
                 clearTimeout(t);
                 _gpsPreWarmPromise = null;
                 if (p && p.coords && p.coords.latitude && p.coords.longitude) {
-                  var coords = { lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0 };
-                  guardarUltimoGps_(coords.lat, coords.lon);
+                  var acc = Number(p.coords.accuracy) || 999;
+                  var coords = { lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0, acc: acc };
+                  if (acc <= 120) guardarUltimoGps_(coords.lat, coords.lon, acc);
                   resolve(coords);
                 } else {
                   resolve(null);
@@ -2181,7 +2188,7 @@ function preAquecerGpsSmartphone_() {
               }
             },
             function() { if (!done) { done = true; clearTimeout(t); _gpsPreWarmPromise = null; resolve(null); } },
-            { enableHighAccuracy: false, timeout: 3000, maximumAge: 60000 }
+            { enableHighAccuracy: true, timeout: 3800, maximumAge: 15000 }
           );
         } catch (eG) {
           if (!done) { done = true; clearTimeout(t); _gpsPreWarmPromise = null; resolve(null); }
@@ -2191,6 +2198,67 @@ function preAquecerGpsSmartphone_() {
     }
   } catch (e) {}
   return null;
+}
+
+function obterGpsAltaPrecisaoFresco_(maxMs) {
+  return new Promise(function(resolve) {
+    if (!navigator || !navigator.geolocation) { resolve(null); return; }
+    var lim = maxMs || 5500;
+    var done = false;
+    var best = null;
+    var watchId = null;
+
+    function terminar(res) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (watchId !== null) {
+        try { navigator.geolocation.clearWatch(watchId); } catch (eW) {}
+        watchId = null;
+      }
+      if (res && res.lat && res.lon) {
+        if ((res.acc || 999) <= 120) guardarUltimoGps_(res.lat, res.lon, res.acc);
+        resolve(res);
+      } else {
+        resolve(null);
+      }
+    }
+
+    var timer = setTimeout(function() { terminar(best); }, lim);
+
+    try {
+      if (typeof navigator.geolocation.watchPosition === 'function') {
+        watchId = navigator.geolocation.watchPosition(
+          function(p) {
+            if (!p || !p.coords || !p.coords.latitude || !p.coords.longitude) return;
+            var acc = Number(p.coords.accuracy) || 999;
+            var cand = { lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0, acc: acc };
+            if (!best || cand.acc < best.acc) best = cand;
+            if (cand.acc <= 65) terminar(cand);
+          },
+          function() {
+            if (best) terminar(best);
+          },
+          { enableHighAccuracy: true, timeout: lim, maximumAge: 0 }
+        );
+      } else {
+        navigator.geolocation.getCurrentPosition(
+          function(p) {
+            if (p && p.coords && p.coords.latitude && p.coords.longitude) {
+              var acc = Number(p.coords.accuracy) || 999;
+              terminar({ lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0, acc: acc });
+            } else {
+              terminar(null);
+            }
+          },
+          function() { terminar(null); },
+          { enableHighAccuracy: true, timeout: lim, maximumAge: 0 }
+        );
+      }
+    } catch (eGeo) {
+      terminar(best);
+    }
+  });
 }
 
 function adminParams(base) {
@@ -3633,30 +3701,33 @@ async function hashPin(p) {
 }
 
 async function obterGpsSmartphoneComFallback_(timeoutMs) {
-  /* 1. Se já temos uma leitura recente (< 90s), responde em 0 ms! */
-  var cacheFresco = obterUltimoGpsValido_(90000);
+  /* 1. Se já temos uma leitura recente (< 45s) e precisa (<= 85m), responde em 0 ms! */
+  var cacheFresco = obterUltimoGpsValido_(45000, 85);
   if (cacheFresco) return cacheFresco;
 
-  /* 2. Se o pré-aquecimento já está a decorrer desde o 1.º dígito do PIN, aproveita-o sem duplicar pedido */
+  /* 2. Se o pré-aquecimento de alta precisão já está a decorrer desde o 1.º dígito do PIN, aproveita-o */
+  var melhorCandidato = null;
   if (_gpsPreWarmPromise) {
     try {
       var pre = await Promise.race([
         _gpsPreWarmPromise,
-        new Promise(function(r) { setTimeout(function() { r(null); }, 1200); })
+        new Promise(function(r) { setTimeout(function() { r(null); }, 1600); })
       ]);
-      if (pre && pre.lat && pre.lon) return pre;
+      if (pre && pre.lat && pre.lon) {
+        if ((pre.acc || 999) <= 110) return pre;
+        melhorCandidato = pre;
+      }
     } catch (ePre) {}
   }
 
-  var lim = Math.min(timeoutMs || 1400, 1600);
-  function tentarGps_(altaPrecisao, tMs) {
+  function tentarGps_(altaPrecisao, tMs, maxAgeMs) {
     return new Promise(function(res) {
       if (!navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
         res(null);
         return;
       }
       var done = false;
-      var timer = setTimeout(function() { if (!done) { done = true; res(null); } }, tMs + 200);
+      var timer = setTimeout(function() { if (!done) { done = true; res(null); } }, tMs + 250);
       try {
         navigator.geolocation.getCurrentPosition(
           function(p) {
@@ -3664,15 +3735,17 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
               done = true;
               clearTimeout(timer);
               if (p && p.coords && p.coords.latitude && p.coords.longitude) {
-                guardarUltimoGps_(p.coords.latitude, p.coords.longitude);
-                res({ lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0 });
+                var acc = Number(p.coords.accuracy) || 999;
+                var obj = { lat: parseFloat(p.coords.latitude) || 0, lon: parseFloat(p.coords.longitude) || 0, acc: acc };
+                if (acc <= 120) guardarUltimoGps_(obj.lat, obj.lon, acc);
+                res(obj);
               } else {
                 res(null);
               }
             }
           },
           function() { if (!done) { done = true; clearTimeout(timer); res(null); } },
-          { enableHighAccuracy: !!altaPrecisao, timeout: tMs, maximumAge: 120000 }
+          { enableHighAccuracy: !!altaPrecisao, timeout: tMs, maximumAge: maxAgeMs }
         );
       } catch (eG) {
         if (!done) { done = true; clearTimeout(timer); res(null); }
@@ -3680,17 +3753,23 @@ async function obterGpsSmartphoneComFallback_(timeoutMs) {
     });
   }
 
-  var p1 = await tentarGps_(false, lim);
-  if (p1 && p1.lat && p1.lon) return p1;
+  /* 3. Prioridade a GPS de alta precisão recente (evita desvios de antenas/Wi-Fi desatualizados) */
+  var pAlta = await tentarGps_(true, Math.max(timeoutMs || 2400, 2400), 15000);
+  if (pAlta && pAlta.lat && pAlta.lon) {
+    if ((pAlta.acc || 999) <= 120) return pAlta;
+    if (!melhorCandidato || pAlta.acc < melhorCandidato.acc) melhorCandidato = pAlta;
+  }
 
-  var cacheRecente = obterUltimoGpsValido_(180000);
+  /* 4. Fallback equilibrado caso o GPS puro demore dentro do edifício */
+  var pBal = await tentarGps_(false, 1500, 30000);
+  if (pBal && pBal.lat && pBal.lon) {
+    if (!melhorCandidato || pBal.acc < melhorCandidato.acc) melhorCandidato = pBal;
+  }
+
+  if (melhorCandidato) return melhorCandidato;
+
+  var cacheRecente = obterUltimoGpsValido_(120000, 120);
   if (cacheRecente) return cacheRecente;
-
-  var p2 = await tentarGps_(true, 1600);
-  if (p2 && p2.lat && p2.lon) return p2;
-
-  var cache10m = obterUltimoGpsValido_(600000);
-  if (cache10m) return cache10m;
 
   return { lat: 0, lon: 0 };
 }
@@ -3766,92 +3845,118 @@ async function registarPonto() {
     idUnico: _idUnicoOnline
   };
 
-  chamarAPIJsonp(_payloadPonto, async function(r) {
-    if (meuSeq !== _pontoReqSeq) {
-      if (r && r.ok && r.nome) {
-        try { var hLate = await hashPin(pin); guardarPinRev(hLate, r.nome); } catch (eL) {}
-      }
-      return;
-    }
-    emProcessamento = false; pinAtual = ""; atualizarDots();
-    if (r && r.ok) {
-      vibrarTecla_([25, 40, 25]);
-      var h2 = await hashPin(pin);
-      setUltimaOfflinePorPinMs(h2);
-      guardarPinRev(h2, r.nome);
-
-      var saudacao = r.saudacao || 'Olá';
-      var isEntrada = String(r.tipo || '').toLowerCase() === 'entrada';
-      var isFilaSrv = !!r.emFilaServidor;
-      var badgeCls = (isEntrada || isFilaSrv) ? 'entrada' : 'saida';
-      var badgeIco = isFilaSrv ? '⚡' : (isEntrada ? '🟢' : '🔴');
-
-      var localRaw = String(r.local || '').trim();
-      var localMostrar = localRaw ? (/^(?:💻|📍)/.test(localRaw) ? localRaw : ('📍 ' + localRaw)) : '';
-
-      var alertasExtra = '';
-      if (isFilaSrv) {
-        alertasExtra += '<div class="ponto-alerta-box info">⚡ Registo garantido às <b>' + esc(r.hora) + '</b> — a gravar automaticamente na folha em segundo plano.</div>';
-      }
-      if (r.duracaoTurno) {
-        alertasExtra += '<div class="ponto-alerta-box info">⏱️ Duração deste turno: <b>' + esc(r.duracaoTurno) + '</b></div>';
-      }
-      if (r.feriadoHoje) {
-        alertasExtra += '<div class="ponto-alerta-box info">🇵🇹 Hoje é feriado: <b>' + esc(r.feriadoHoje) + '</b></div>';
-      }
-      if (r.avisoAusencia) {
-        alertasExtra += '<div class="ponto-alerta-box warn">⚠️ ' + esc(r.avisoAusencia) + '</div>';
-      }
-      if (r.turnoAbertoOntem) {
-        alertasExtra += '<div class="ponto-alerta-box warn">⚠️ Atenção: tem uma picagem em aberto do dia anterior. Se esqueceu a saída, informe a gerência.</div>';
+  function enviarTentativaPonto_(tentativaNum) {
+    chamarAPIJsonp(_payloadPonto, async function(r) {
+      if (meuSeq !== _pontoReqSeq) {
+        if (r && r.ok && r.nome) {
+          try { var hLate = await hashPin(pin); guardarPinRev(hLate, r.nome); } catch (eL) {}
+        }
+        return;
       }
 
-      var totaisGridHtml = (!isFilaSrv && r.horasHoje)
-        ? ("<div style='display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);'>" +
-          "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Hoje</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasHoje) + "</div></div>" +
-          "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Semana</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasSemana) + "</div></div>" +
-          "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Mês</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasMes) + "</div></div>" +
-          "</div>")
-        : "";
-
-      mostrarPopup({
-        titulo: saudacao + ", " + r.nome + "!",
-        icone: badgeIco,
-        mensagem:
-          '<div class="ponto-badge-tipo ' + badgeCls + '">' + esc(r.tipo) + ' · ' + esc(r.hora) + '</div>' +
-          (localMostrar ? '<div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px; font-weight:700;">' + esc(localMostrar) + '</div>' : '') +
-          alertasExtra +
-          totaisGridHtml,
-        tipo: "sucesso",
-        autoCloseMs: 8500
-      });
-    } else {
-      var errTxt = String((r && r.erro) || "Erro ao comunicar com o servidor.");
-      var ehErroRede = /não respondeu|não foi possível contactar|sem ligação/i.test(errTxt);
-      if (ehErroRede) {
-        await restaurarDadosOfflineDoIdb_();
-        var hNet = await hashPin(pin);
-        var revNet = getPinRevMapa();
-        var nomeMem = revNet[hNet];
-        if (nomeMem) {
-          var itemNet = await guardarPicagemOffline(nomeMem, pin, lat, lon, _dispPonto, isPc, _pcNomeDef, _horaToqueIso);
-          if (itemNet) {
-            vibrarTecla_([25, 40, 25]);
-            mostrarPopup({
-              titulo: "Guardado Offline",
-              icone: "📦",
-              mensagem: "Ligação instável neste momento.<br><br>A picagem de <b>" + esc(nomeMem) + "</b> às <b>" + esc(_horaToqueFmt) + "</b> foi guardada com segurança e será enviada automaticamente assim que a rede estabilizar.",
-              tipo: "sucesso",
-              autoCloseMs: 7000
-            });
+      if (!r || !r.ok) {
+        var errCheck = String((r && r.erro) || "");
+        var ehErroGpsRecalc = !isPc && tentativaNum === 1 && /Fora do per[ií]metro|Sem sinal GPS/i.test(errCheck);
+        if (ehErroGpsRecalc) {
+          limparUltimoGps_();
+          var tb = document.getElementById('toastBody');
+          if (tb) tb.innerHTML = "📡 A afinar localização GPS de alta precisão...";
+          var gpsRef = await obterGpsAltaPrecisaoFresco_(5500);
+          if (meuSeq !== _pontoReqSeq) return;
+          if (gpsRef && gpsRef.lat && gpsRef.lon) {
+            lat = gpsRef.lat;
+            lon = gpsRef.lon;
+            _payloadPonto.lat = lat;
+            _payloadPonto.lon = lon;
+            _payloadPonto.idUnico = 'ON_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+            enviarTentativaPonto_(2);
             return;
           }
         }
       }
-      animarErroPin_();
-      mostrarPopup({ titulo: "Não Registado", mensagem: esc(errTxt).replace(/\n/g, '<br>'), tipo: "erro" });
-    }
-  });
+
+      emProcessamento = false; pinAtual = ""; atualizarDots();
+      if (r && r.ok) {
+        vibrarTecla_([25, 40, 25]);
+        var h2 = await hashPin(pin);
+        setUltimaOfflinePorPinMs(h2);
+        guardarPinRev(h2, r.nome);
+
+        var saudacao = r.saudacao || 'Olá';
+        var isEntrada = String(r.tipo || '').toLowerCase() === 'entrada';
+        var isFilaSrv = !!r.emFilaServidor;
+        var badgeCls = (isEntrada || isFilaSrv) ? 'entrada' : 'saida';
+        var badgeIco = isFilaSrv ? '⚡' : (isEntrada ? '🟢' : '🔴');
+
+        var localRaw = String(r.local || '').trim();
+        var localMostrar = localRaw ? (/^(?:💻|📍)/.test(localRaw) ? localRaw : ('📍 ' + localRaw)) : '';
+
+        var alertasExtra = '';
+        if (isFilaSrv) {
+          alertasExtra += '<div class="ponto-alerta-box info">⚡ Registo garantido às <b>' + esc(r.hora) + '</b> — a gravar automaticamente na folha em segundo plano.</div>';
+        }
+        if (r.duracaoTurno) {
+          alertasExtra += '<div class="ponto-alerta-box info">⏱️ Duração deste turno: <b>' + esc(r.duracaoTurno) + '</b></div>';
+        }
+        if (r.feriadoHoje) {
+          alertasExtra += '<div class="ponto-alerta-box info">🇵🇹 Hoje é feriado: <b>' + esc(r.feriadoHoje) + '</b></div>';
+        }
+        if (r.avisoAusencia) {
+          alertasExtra += '<div class="ponto-alerta-box warn">⚠️ ' + esc(r.avisoAusencia) + '</div>';
+        }
+        if (r.turnoAbertoOntem) {
+          alertasExtra += '<div class="ponto-alerta-box warn">⚠️ Atenção: tem uma picagem em aberto do dia anterior. Se esqueceu a saída, informe a gerência.</div>';
+        }
+
+        var totaisGridHtml = (!isFilaSrv && r.horasHoje)
+          ? ("<div style='display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);'>" +
+            "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Hoje</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasHoje) + "</div></div>" +
+            "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Semana</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasSemana) + "</div></div>" +
+            "<div style='text-align:center;'><div style='font-size:0.6rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:700;'>Mês</div><div style='font-size:1.08rem; font-weight:800; margin-top:2px;'>" + esc(r.horasMes) + "</div></div>" +
+            "</div>")
+          : "";
+
+        mostrarPopup({
+          titulo: saudacao + ", " + r.nome + "!",
+          icone: badgeIco,
+          mensagem:
+            '<div class="ponto-badge-tipo ' + badgeCls + '">' + esc(r.tipo) + ' · ' + esc(r.hora) + '</div>' +
+            (localMostrar ? '<div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px; font-weight:700;">' + esc(localMostrar) + '</div>' : '') +
+            alertasExtra +
+            totaisGridHtml,
+          tipo: "sucesso",
+          autoCloseMs: 8500
+        });
+      } else {
+        var errTxt = String((r && r.erro) || "Erro ao comunicar com o servidor.");
+        var ehErroRede = /não respondeu|não foi possível contactar|sem ligação/i.test(errTxt);
+        if (ehErroRede) {
+          await restaurarDadosOfflineDoIdb_();
+          var hNet = await hashPin(pin);
+          var revNet = getPinRevMapa();
+          var nomeMem = revNet[hNet];
+          if (nomeMem) {
+            var itemNet = await guardarPicagemOffline(nomeMem, pin, lat, lon, _dispPonto, isPc, _pcNomeDef, _horaToqueIso);
+            if (itemNet) {
+              vibrarTecla_([25, 40, 25]);
+              mostrarPopup({
+                titulo: "Guardado Offline",
+                icone: "📦",
+                mensagem: "Ligação instável neste momento.<br><br>A picagem de <b>" + esc(nomeMem) + "</b> às <b>" + esc(_horaToqueFmt) + "</b> foi guardada com segurança e será enviada automaticamente assim que a rede estabilizar.",
+                tipo: "sucesso",
+                autoCloseMs: 7000
+              });
+              return;
+            }
+          }
+        }
+        animarErroPin_();
+        mostrarPopup({ titulo: "Não Registado", mensagem: esc(errTxt).replace(/\n/g, '<br>'), tipo: "erro" });
+      }
+    });
+  }
+
+  enviarTentativaPonto_(1);
 }
 
 var _cameraStream = null;
