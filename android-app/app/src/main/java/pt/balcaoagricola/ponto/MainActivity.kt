@@ -431,7 +431,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val intent = Intent(ctx, MainActivity.java).apply {
+            val intent = Intent(ctx, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
