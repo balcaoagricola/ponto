@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.44 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.45 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -334,7 +334,7 @@
       padding-top: 20px;
       overflow-y: auto;
     }
-    body.kb-open .app-footer {
+    body.kb-open:not(.toast-open) .app-footer {
       display: none !important;
     }
     #section-ponto > .ponto-pin-only {
@@ -1116,6 +1116,12 @@
       justify-content: center;
       align-items: center;
       padding: 20px;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+    .toast-overlay.toast-closing {
+      opacity: 0;
+      pointer-events: none;
     }
     .toast-card {
       background: var(--surface);
@@ -2986,9 +2992,13 @@ function enviar(params, cb, timeoutMs) {
   document.body.appendChild(s);
 }
 
+var _toastHideTimer = null;
 function mostrarPopup(cfg) {
   if (_toastAutoCloseTimer) { clearTimeout(_toastAutoCloseTimer); _toastAutoCloseTimer = null; }
+  if (_toastHideTimer) { clearTimeout(_toastHideTimer); _toastHideTimer = null; }
   var ov = document.getElementById('toastOverlay');
+  ov.classList.remove('toast-closing');
+  document.body.classList.add('toast-open');
   document.getElementById('toastTitle').innerText = (cfg.titulo || "Aviso").replace(/[✅❌⏳⚠️📩📅✏️📄➕📊🤝🔄🔒]/g, '').trim() || "Aviso";
   document.getElementById('toastBody').innerHTML = cfg.mensagem || "";
   var ic = document.getElementById('toastIcon'); ic.className = "toast-icon";
@@ -3025,8 +3035,35 @@ function mostrarPopup(cfg) {
 }
 function fecharToast() {
   if (_toastAutoCloseTimer) { clearTimeout(_toastAutoCloseTimer); _toastAutoCloseTimer = null; }
-  document.getElementById('toastOverlay').style.display = "none";
+  if (_toastHideTimer) { clearTimeout(_toastHideTimer); _toastHideTimer = null; }
+  var ov = document.getElementById('toastOverlay');
+  if (!ov || ov.style.display === "none") {
+    document.body.classList.remove('toast-open');
+    emProcessamento = false;
+    return;
+  }
+  var ae = document.activeElement;
+  var tinhaTeclado = !!(ae && ov.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'));
+  if (tinhaTeclado) {
+    try { ae.blur(); } catch (eB) {}
+  }
+  document.body.classList.remove('kb-open');
   emProcessamento = false;
+  var secPonto = document.getElementById('section-ponto');
+  if (secPonto) secPonto.scrollTop = 0;
+  try { window.scrollTo(0, 0); } catch (eS) {}
+
+  ov.classList.add('toast-closing');
+  var esperaMs = tinhaTeclado ? 220 : 140;
+  _toastHideTimer = setTimeout(function() {
+    _toastHideTimer = null;
+    ov.style.display = "none";
+    ov.classList.remove('toast-closing');
+    document.body.classList.remove('toast-open');
+    document.body.classList.remove('kb-open');
+    var sp = document.getElementById('section-ponto');
+    if (sp) sp.scrollTop = 0;
+  }, esperaMs);
 }
 function fecharToastOverlay(e) {
   if (e && e.target && e.target.id === 'toastOverlay' && !emProcessamento) {
@@ -6064,6 +6101,10 @@ document.addEventListener('keydown', function(ev) {
   window.addEventListener('resize', function() {
     if (ehCampoTeclado_(document.activeElement)) {
       centrarCampo_(document.activeElement);
+    } else {
+      document.body.classList.remove('kb-open');
+      var sp = document.getElementById('section-ponto');
+      if (sp && sp.classList.contains('active')) sp.scrollTop = 0;
     }
   });
 })();
