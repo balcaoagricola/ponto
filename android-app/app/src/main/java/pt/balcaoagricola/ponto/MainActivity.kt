@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -139,7 +140,7 @@ class MainActivity : AppCompatActivity() {
         splashView = criarSplashView()
         rootLayout.addView(splashView)
         setContentView(rootLayout)
-        Handler(Looper.getMainLooper()).postDelayed({ esconderSplash() }, 3000)
+        Handler(Looper.getMainLooper()).postDelayed({ esconderSplash() }, 4500)
 
         /* Aplica os insets reais da barra de estado + barra de navegação + teclado virtual (IME).
          * Consome os insets para que a WebView não volte a somar env(safe-area-inset-top) por cima. */
@@ -358,47 +359,113 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val screenW = resources.displayMetrics.widthPixels
 
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#FAF7F2"))
-            val sidePad = (24 * density).toInt()
-            setPadding(sidePad, 0, sidePad, (24 * density).toInt())
+        val bgDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.parseColor("#FCF9F5"),
+                Color.parseColor("#FAF7F2"),
+                Color.parseColor("#F2E9DC")
+            )
+        )
+
+        val container = FrameLayout(this).apply {
+            background = bgDrawable
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
+
+        val topAccent = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(
+                    Color.parseColor("#78350F"),
+                    Color.parseColor("#B45309"),
+                    Color.parseColor("#15803D")
+                )
+            )
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                (4 * density).toInt(),
+                Gravity.TOP
+            )
+        }
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            val sidePad = (28 * density).toInt()
+            setPadding(sidePad, 0, sidePad, (28 * density).toInt())
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
         val logo = ImageView(this).apply {
             setImageResource(R.drawable.splash_logo)
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
-            maxHeight = (220 * density).toInt()
-            val w = min((320 * density).toInt(), (screenW * 0.80f).toInt())
+            maxHeight = (225 * density).toInt()
+            val w = min((325 * density).toInt(), (screenW * 0.80f).toInt())
             layoutParams = LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = (20 * density).toInt()
+                bottomMargin = (22 * density).toInt()
             }
             alpha = 0f
-            scaleX = 0.94f
-            scaleY = 0.94f
+            scaleX = 0.92f
+            scaleY = 0.92f
         }
+
+        val divider = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(
+                    Color.parseColor("#B45309"),
+                    Color.parseColor("#15803D")
+                )
+            ).apply {
+                cornerRadius = 4 * density
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                (64 * density).toInt(),
+                (3 * density).toInt()
+            ).apply {
+                bottomMargin = (18 * density).toInt()
+            }
+            alpha = 0f
+            scaleX = 0.4f
+        }
+
         val titulo = TextView(this).apply {
-            text = "Ponto Digital"
-            textSize = 28f
-            letterSpacing = 0.03f
+            text = "REGISTO DE PONTO"
+            textSize = 21f
+            letterSpacing = 0.16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F2942"))
+            setTextColor(Color.parseColor("#1E293B"))
             gravity = Gravity.CENTER
             alpha = 0f
-            translationY = 10 * density
+            translationY = 12 * density
         }
+
         box.addView(logo)
+        box.addView(divider)
         box.addView(titulo)
+        container.addView(box)
+        container.addView(topAccent)
 
         logo.animate()
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)
+            .setDuration(520)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
+        divider.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .setStartDelay(160)
             .setDuration(420)
             .setInterpolator(DecelerateInterpolator())
             .start()
@@ -406,12 +473,12 @@ class MainActivity : AppCompatActivity() {
         titulo.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay(120)
-            .setDuration(400)
+            .setStartDelay(220)
+            .setDuration(480)
             .setInterpolator(DecelerateInterpolator())
             .start()
 
-        return box
+        return container
     }
 
     private fun esconderSplash() {
@@ -420,16 +487,16 @@ class MainActivity : AppCompatActivity() {
         splashHiding = true
 
         val elapsed = SystemClock.elapsedRealtime() - splashStartedAt
-        val remaining = max(0L, 1500L - elapsed)
+        val remaining = max(0L, 2600L - elapsed)
 
         Handler(Looper.getMainLooper()).postDelayed({
             val current = splashView ?: return@postDelayed
             splashView = null
             current.animate()
                 .alpha(0f)
-                .scaleX(1.04f)
-                .scaleY(1.04f)
-                .setDuration(480)
+                .scaleX(1.03f)
+                .scaleY(1.03f)
+                .setDuration(600)
                 .setInterpolator(DecelerateInterpolator())
                 .withEndAction {
                     try { rootLayout.removeView(current) } catch (_: Exception) {}
