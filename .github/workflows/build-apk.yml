@@ -65,7 +65,14 @@ jobs:
               logo_fg.thumbnail((safe, safe), Image.Resampling.LANCZOS)
               fg.paste(logo_fg, ((fg_sz - logo_fg.width) // 2, (fg_sz - logo_fg.height) // 2), logo_fg)
               fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
-          print("Ícones adaptativos e clássicos gerados com sucesso!")
+
+          # Logótipo grande em alta definição para o Splash Screen (sem margens desperdiçadas)
+          splash_dir = os.path.join(base, "drawable-nodpi")
+          os.makedirs(splash_dir, exist_ok=True)
+          splash_img = img.copy()
+          splash_img.thumbnail((800, 560), Image.Resampling.LANCZOS)
+          splash_img.save(os.path.join(splash_dir, "splash_logo.png"))
+          print("Ícones adaptativos, clássicos e splash_logo gerados com sucesso!")
           PY
 
       - name: Preparar chave de assinatura Release (Secret permanente ou fallback)
@@ -120,17 +127,16 @@ jobs:
       - name: Publicar APK em GitHub Release (download direto em 1 clique)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v12.41
-          name: "Ponto Digital · Balcão Agrícola APK (v12.41)"
+          tag_name: apk-v12.42
+          name: "Ponto Digital · Balcão Agrícola APK (v12.42)"
           body: |
-            APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.41)**.
+            APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.42)**.
 
-            **Novidades v12.41:**
+            **Novidades v12.42:**
+            - Logótipo grande em alta definição (`splash_logo.png`) no Ecrã de Abertura (Splash Screen)
             - Ícone adaptativo oficial Android 8–17 (nunca corta nos cantos)
-            - Ecrã de abertura (Splash Screen) institucional suave
             - Botão direto para abrir as Definições de GPS se a localização estiver desligada
             - Ícone monocromático branco oficial na barra de notificações
-            - Suporte a keystore permanente via GitHub Secrets (`ANDROID_KEYSTORE_BASE64`)
             - Teclado nativo (`WindowInsetsCompat.Type.ime()`), Modo Offline (`NetworkCallback`) e Notificações nativas
           files: Ponto-Balcao-Agricola-signed.apk
           make_latest: true
