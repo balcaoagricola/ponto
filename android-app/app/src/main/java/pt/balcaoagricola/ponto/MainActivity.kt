@@ -361,30 +361,33 @@ class MainActivity : AppCompatActivity() {
             )
         }
         val logo = ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            val sz = (108 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
-                bottomMargin = (16 * density).toInt()
+            setImageResource(R.drawable.splash_logo)
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val w = (240 * density).toInt()
+            val h = (160 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(w, h).apply {
+                bottomMargin = (20 * density).toInt()
             }
         }
         val titulo = TextView(this).apply {
             text = "Ponto Digital"
-            textSize = 20f
+            textSize = 26f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F2942"))
             gravity = Gravity.CENTER
         }
         val sub = TextView(this).apply {
             text = "Balcão Agrícola · Gaspar & Novo, Lda"
-            textSize = 12.5f
+            textSize = 14f
             setTextColor(Color.parseColor("#64748B"))
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = (4 * density).toInt()
-                bottomMargin = (20 * density).toInt()
+                topMargin = (6 * density).toInt()
+                bottomMargin = (26 * density).toInt()
             }
         }
         val prog = ProgressBar(this).apply {
