@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.38 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.39 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -3675,7 +3675,7 @@ async function registarPonto() {
       lonOff = gpsOff.lon || 0;
     }
 
-    var _dispOff = obterDetalhesDispositivo();
+    var _dispOff = (isPc && _pcNomeDef) ? obterSistemaBrowserPC() : obterDetalhesDispositivo();
     var item = await guardarPicagemOffline(nome, pin, latOff, lonOff, _dispOff, isPc, _pcNomeDef, _horaToqueIso);
     emProcessamento = false; pinAtual = ""; atualizarDots();
     if (item) {
@@ -4760,15 +4760,27 @@ function pararMonitorAlertasSessao_() {
   }
 }
 
+var _pollAlertasEmCurso = false;
 function _executarPollAlertas_(silenciosoBase) {
+  if (_pollAlertasEmCurso) return;
   if (!_alertasBrowserAtivos || (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao) || !navigator.onLine) return;
   var dashEl = document.getElementById('admin-sub-dashboard');
   var dashVisivel = !!(dashEl && dashEl.style.display !== 'none' && !document.hidden);
   if (dashVisivel && !silenciosoBase) return; /* O auto-refresh do Dashboard já faz o poll */
 
+  _pollAlertasEmCurso = true;
   var snapAnt = _dashSnapshotAtual || lerJsonSeguro(LS_DASH_SNAP, null);
-  chamarAPIJsonp(alertasParams({ action: 'obterResumoHoje', forcar: '1' }), function(r) {
-    if (!r || !r.ok) return;
+  /* Sem forcar=1: usa cache rápida (~2s) que o servidor invalida no instante exato de cada picagem/pedido */
+  chamarAPIJsonp(alertasParams({ action: 'obterResumoHoje' }), function(r) {
+    _pollAlertasEmCurso = false;
+    if (!r) return;
+    if (!r.ok) {
+      if (/inválid|expir/i.test(String(r.erro || ''))) {
+        tokenAlertasSessao = '';
+        try { localStorage.removeItem('PONTO_ALERTAS_TOKEN_V1'); } catch (eRmTk) {}
+      }
+      return;
+    }
     if (!silenciosoBase && snapAnt) detetarNovidadesDashboard_(snapAnt, r);
     _dashSnapshotAtual = r;
     gravarJsonSeguro(LS_DASH_SNAP, r);
@@ -4802,6 +4814,12 @@ async function alternarAlertasBrowser_() {
     return;
   }
 
+  /* Pede permissão de notificações IMEDIATAMENTE no gesto do clique (exigido pelo Chrome Windows/Android) */
+  var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  if (perm === 'default') {
+    try { perm = await Notification.requestPermission(); } catch (eP) {}
+  }
+
   _alertasBrowserAtivos = true;
   if (tokenAdminSessao) {
     tokenAlertasSessao = tokenAdminSessao;
@@ -4812,11 +4830,6 @@ async function alternarAlertasBrowser_() {
   iniciarMonitorAlertasSessao_();
   iniciarAutoRefreshDashboard_();
   _executarPollAlertas_(true); /* Atualiza logo a referência atual para detetar a próxima picagem em 15s */
-
-  var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-  if (perm === 'default') {
-    try { perm = await Notification.requestPermission(); } catch (eP) {}
-  }
 
   tocarSomAlerta_('info');
   try { vibrarTecla_([60, 80, 60]); } catch (eV2) {}
