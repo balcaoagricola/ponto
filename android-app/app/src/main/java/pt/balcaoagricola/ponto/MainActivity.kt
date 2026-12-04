@@ -21,11 +21,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -40,7 +42,6 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +59,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import kotlin.math.min
 
 class MainActivity : AppCompatActivity() {
 
@@ -70,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootLayout: FrameLayout
     private lateinit var webView: WebView
     private var splashView: View? = null
+    private var splashStartedAt: Long = 0L
+    private var splashHiding = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraImageUri: Uri? = null
     private var notifCounter = 100
@@ -135,17 +139,16 @@ class MainActivity : AppCompatActivity() {
         splashView = criarSplashView()
         rootLayout.addView(splashView)
         setContentView(rootLayout)
-        Handler(Looper.getMainLooper()).postDelayed({ esconderSplash() }, 2400)
+        Handler(Looper.getMainLooper()).postDelayed({ esconderSplash() }, 3000)
 
         /* Aplica os insets reais da barra de estado + barra de navegação + teclado virtual (IME).
-         * Quando o teclado abre, a WebView encolhe exatamente acima dele;
-         * quando o teclado fecha na setinha para baixo, volta ao normal no próprio milissegundo. */
+         * Consome os insets para que a WebView não volte a somar env(safe-area-inset-top) por cima. */
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomPadding = max(sysBars.bottom, ime.bottom)
             view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomPadding)
-            insets
+            WindowInsetsCompat.CONSUMED
         }
 
         criarCanalNotificacoes()
@@ -350,11 +353,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun criarSplashView(): View {
+        splashStartedAt = SystemClock.elapsedRealtime()
+        splashHiding = false
         val density = resources.displayMetrics.density
+        val screenW = resources.displayMetrics.widthPixels
+
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#FAF7F2"))
+            val sidePad = (24 * density).toInt()
+            setPadding(sidePad, 0, sidePad, (24 * density).toInt())
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -364,53 +373,69 @@ class MainActivity : AppCompatActivity() {
             setImageResource(R.drawable.splash_logo)
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
-            val w = (240 * density).toInt()
-            val h = (160 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(w, h).apply {
+            maxHeight = (220 * density).toInt()
+            val w = min((320 * density).toInt(), (screenW * 0.80f).toInt())
+            layoutParams = LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = (20 * density).toInt()
             }
+            alpha = 0f
+            scaleX = 0.94f
+            scaleY = 0.94f
         }
         val titulo = TextView(this).apply {
             text = "Ponto Digital"
-            textSize = 26f
+            textSize = 28f
+            letterSpacing = 0.03f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F2942"))
             gravity = Gravity.CENTER
-        }
-        val sub = TextView(this).apply {
-            text = "Balcão Agrícola · Gaspar & Novo, Lda"
-            textSize = 14f
-            setTextColor(Color.parseColor("#64748B"))
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (6 * density).toInt()
-                bottomMargin = (26 * density).toInt()
-            }
-        }
-        val prog = ProgressBar(this).apply {
-            val sz = (28 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz)
+            alpha = 0f
+            translationY = 10 * density
         }
         box.addView(logo)
         box.addView(titulo)
-        box.addView(sub)
-        box.addView(prog)
+
+        logo.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(420)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
+        titulo.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(120)
+            .setDuration(400)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
         return box
     }
 
     private fun esconderSplash() {
         val sv = splashView ?: return
-        splashView = null
-        sv.animate()
-            .alpha(0f)
-            .setDuration(260)
-            .withEndAction {
-                try { rootLayout.removeView(sv) } catch (_: Exception) {}
-            }
-            .start()
+        if (splashHiding) return
+        splashHiding = true
+
+        val elapsed = SystemClock.elapsedRealtime() - splashStartedAt
+        val remaining = max(0L, 1500L - elapsed)
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            val current = splashView ?: return@postDelayed
+            splashView = null
+            current.animate()
+                .alpha(0f)
+                .scaleX(1.04f)
+                .scaleY(1.04f)
+                .setDuration(480)
+                .setInterpolator(DecelerateInterpolator())
+                .withEndAction {
+                    try { rootLayout.removeView(current) } catch (_: Exception) {}
+                }
+                .start()
+        }, remaining)
     }
 
     private fun registarMonitorRede() {
