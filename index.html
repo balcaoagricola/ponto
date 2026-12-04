@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.39 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.40 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -326,22 +326,13 @@
       flex-shrink: 0;
     }
 
-    /* ═══ PROTEÇÃO ANTI-SOBREPOSIÇÃO DO TECLADO VIRTUAL EM SMARTPHONES / APK ═══
-     * Usa VirtualKeyboard API (env(keyboard-inset-height)) + --kb-offset exato.
-     * Desaparece no mesmo instante quando o teclado desce (zero espaço branco). */
-    :root { --kb-offset: 0px; }
-    body.kb-open .content-section {
-      padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 24px) !important;
-      scroll-padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 24px);
-    }
+    /* ═══ AJUSTE SUAVE DO TECLADO VIRTUAL EM SMARTPHONES / APK ═══
+     * Com WindowInsetsCompat.Type.ime() na APK e interactive-widget=resizes-content no Chrome,
+     * o ecrã redimensiona nativamente acima do teclado sem precisar de padding artificial nem blur(). */
     body.kb-open .toast-overlay {
       align-items: flex-start !important;
-      padding-top: 18px;
-      padding-bottom: calc(max(env(keyboard-inset-height, 0px), var(--kb-offset, 0px)) + 20px);
+      padding-top: 20px;
       overflow-y: auto;
-    }
-    body.kb-open .toast-card {
-      max-height: calc(100dvh - 36px);
     }
     body.kb-open .app-footer {
       display: none !important;
@@ -5999,52 +5990,17 @@ document.addEventListener('keydown', function(ev) {
   }
 });
 
-/* ═══ GESTOR INTELIGENTE DE TECLADO VIRTUAL (SMARTPHONE / TABLET / APK) ═══
- * Mantém sempre o campo ativo (input/textarea/select) visível acima do teclado
- * virtual enquanto o colaborador escreve, em Android Chrome, WebView/APK e iOS. */
+/* ═══ GESTOR SUAVE DE TECLADO VIRTUAL (SMARTPHONE / TABLET / APK) ═══
+ * Trabalha em harmonia com WindowInsetsCompat.Type.ime() da APK e resizes-content do Chrome:
+ * nunca chama blur() em resize (zero piscar) e centra suavemente o campo ativo acima do teclado. */
 (function iniciarGestorTecladoMobile_() {
   var ehTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   if (!ehTouch) return;
 
-  var timerScroll1 = null;
-  var timerScroll2 = null;
+  var timerScroll = null;
   var timerBlur = null;
-  var alturaBase = window.innerHeight || 0;
-  var ultimaAlturaVv = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  var ultimaAlturaWin = window.innerHeight || 0;
-  var tecladoJaEncolheu = false;
-  var vkNativoAtivo = false;
-  var vkAlturaAtual = 0;
 
-  /* API nativa VirtualKeyboard (Android Chrome / WebView modernos):
-     notifica em tempo real a altura exata ao abrir e ao fechar na setinha para baixo */
-  if ('virtualKeyboard' in navigator && navigator.virtualKeyboard) {
-    try {
-      navigator.virtualKeyboard.overlaysContent = true;
-      navigator.virtualKeyboard.addEventListener('geometrychange', function(ev) {
-        vkNativoAtivo = true;
-        var rect = (ev && ev.target && ev.target.boundingRect) ? ev.target.boundingRect : navigator.virtualKeyboard.boundingRect;
-        var hVk = Math.round((rect && rect.height) ? rect.height : 0);
-        vkAlturaAtual = hVk;
-        if (hVk > 40) {
-          document.documentElement.style.setProperty('--kb-offset', hVk + 'px');
-          document.body.classList.add('kb-open');
-          if (ehCampoTeclado_(document.activeElement)) {
-            posicionarCampoAcimaTeclado_(document.activeElement);
-          }
-        } else {
-          /* Teclado acabou de baixar (seta para baixo / Voltar): repõe imediatamente sozinho */
-          if (ehCampoTeclado_(document.activeElement)) {
-            try { document.activeElement.blur(); } catch (eBlVk) {}
-          }
-          limparEstadoTeclado_();
-        }
-      });
-    } catch (eVk) {}
-  }
-
-  /* Só ativa em campos que realmente abrem o teclado de escrita (nunca em select/date/checkbox) */
   function ehCampoTeclado_(el) {
     if (!el || !el.tagName) return false;
     var tag = el.tagName.toLowerCase();
@@ -6054,136 +6010,38 @@ document.addEventListener('keydown', function(ev) {
     return ['text', 'email', 'password', 'tel', 'number', 'search', 'url'].indexOf(tp) !== -1;
   }
 
-  function limparEstadoTeclado_() {
-    tecladoJaEncolheu = false;
-    document.body.classList.remove('kb-open');
-    document.documentElement.style.setProperty('--kb-offset', '0px');
-  }
-
-  function calcularFolgaTeclado_() {
-    if (vkNativoAtivo) return vkAlturaAtual > 40 ? vkAlturaAtual : 0;
-    if (alturaBase > 0 && (alturaBase - window.innerHeight) > 110) {
-      tecladoJaEncolheu = true;
-      return 8;
-    }
-    if (window.visualViewport) {
-      var diffVv = window.innerHeight - window.visualViewport.height - (window.visualViewport.offsetTop || 0);
-      if (diffVv > 80) {
-        tecladoJaEncolheu = true;
-        return Math.round(diffVv);
-      }
-    }
-    return Math.round(Math.min(Math.max(window.innerHeight * 0.44, 280), 380));
-  }
-
-  function posicionarCampoAcimaTeclado_(el) {
+  function centrarCampo_(el) {
     if (!ehCampoTeclado_(el)) return;
-    var container = el.closest('.content-section') || el.closest('.toast-card');
-    if (container) {
-      var cRect = container.getBoundingClientRect();
-      var eRect = el.getBoundingClientRect();
-      var alvoY = cRect.top + 72;
-      var delta = eRect.top - alvoY;
-      if (Math.abs(delta) > 8) {
-        try {
-          container.scrollBy({ top: delta, behavior: 'smooth' });
-        } catch (eSc) {
-          container.scrollTop += delta;
-        }
-      }
-    } else {
-      try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (eS2) {}
+    try {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (eSc) {
+      try { el.scrollIntoView(false); } catch (eSc2) {}
     }
-  }
-
-  function verificarFechoAutomaticoTeclado_() {
-    var winH = window.innerHeight || 0;
-    var vvH = window.visualViewport ? window.visualViewport.height : winH;
-    if (winH > alturaBase) alturaBase = winH;
-
-    var aumentouVv = (vvH - ultimaAlturaVv) > 80;
-    var aumentouWin = (winH - ultimaAlturaWin) > 80;
-    var voltouAoNormal = tecladoJaEncolheu && (alturaBase - winH) < 60 && (winH - vvH) < 60;
-
-    ultimaAlturaVv = vvH;
-    ultimaAlturaWin = winH;
-
-    if (aumentouVv || aumentouWin || voltouAoNormal) {
-      /* Teclado acabou de fechar (ex.: seta para baixo / botão Voltar do Android):
-         retira o foco e repõe o layout imediatamente e sozinho */
-      if (ehCampoTeclado_(document.activeElement)) {
-        try { document.activeElement.blur(); } catch (eBlAuto) {}
-      }
-      limparEstadoTeclado_();
-      return true;
-    }
-    return false;
-  }
-
-  function ativarParaCampo_(el) {
-    clearTimeout(timerBlur);
-    clearTimeout(timerScroll1);
-    clearTimeout(timerScroll2);
-    var folga = calcularFolgaTeclado_();
-    document.documentElement.style.setProperty('--kb-offset', folga + 'px');
-    document.body.classList.add('kb-open');
-    timerScroll1 = setTimeout(function() {
-      var f1 = calcularFolgaTeclado_();
-      document.documentElement.style.setProperty('--kb-offset', f1 + 'px');
-      posicionarCampoAcimaTeclado_(el);
-    }, 100);
-    timerScroll2 = setTimeout(function() {
-      var f2 = calcularFolgaTeclado_();
-      document.documentElement.style.setProperty('--kb-offset', f2 + 'px');
-      posicionarCampoAcimaTeclado_(el);
-    }, 350);
   }
 
   document.addEventListener('focusin', function(ev) {
     if (!ehCampoTeclado_(ev.target)) return;
-    ativarParaCampo_(ev.target);
-  });
-
-  document.addEventListener('input', function(ev) {
-    if (!ehCampoTeclado_(ev.target)) return;
-    if (!document.body.classList.contains('kb-open')) ativarParaCampo_(ev.target);
-    else if (ev.target.tagName.toLowerCase() === 'textarea') posicionarCampoAcimaTeclado_(ev.target);
+    clearTimeout(timerBlur);
+    clearTimeout(timerScroll);
+    document.body.classList.add('kb-open');
+    var alvo = ev.target;
+    timerScroll = setTimeout(function() { centrarCampo_(alvo); }, 280);
   });
 
   document.addEventListener('focusout', function() {
     clearTimeout(timerBlur);
     timerBlur = setTimeout(function() {
       if (!ehCampoTeclado_(document.activeElement)) {
-        limparEstadoTeclado_();
+        document.body.classList.remove('kb-open');
       }
-    }, 120);
+    }, 150);
   });
 
-  document.addEventListener('touchstart', function(ev) {
-    if (!document.body.classList.contains('kb-open')) return;
-    var ativo = document.activeElement;
-    if (!ehCampoTeclado_(ativo)) { limparEstadoTeclado_(); return; }
-    if (ev.target && ev.target !== ativo && !ev.target.closest('input, textarea, label')) {
-      try { ativo.blur(); } catch (eBl) {}
-      limparEstadoTeclado_();
+  window.addEventListener('resize', function() {
+    if (ehCampoTeclado_(document.activeElement)) {
+      centrarCampo_(document.activeElement);
     }
-  }, { passive: true });
-
-  function aoRedimensionarViewport_() {
-    if (verificarFechoAutomaticoTeclado_()) return;
-    if (!ehCampoTeclado_(document.activeElement)) {
-      limparEstadoTeclado_();
-      return;
-    }
-    var fNow = calcularFolgaTeclado_();
-    document.documentElement.style.setProperty('--kb-offset', fNow + 'px');
-    posicionarCampoAcimaTeclado_(document.activeElement);
-  }
-
-  window.addEventListener('resize', aoRedimensionarViewport_);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', aoRedimensionarViewport_);
-  }
+  });
 })();
 </script>
 </body>
