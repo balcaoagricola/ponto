@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -17,7 +19,12 @@ import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -31,6 +38,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -58,6 +69,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var webView: WebView
+    private var splashView: View? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraImageUri: Uri? = null
     private var notifCounter = 100
@@ -120,7 +132,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         rootLayout.addView(webView)
+        splashView = criarSplashView()
+        rootLayout.addView(splashView)
         setContentView(rootLayout)
+        Handler(Looper.getMainLooper()).postDelayed({ esconderSplash() }, 2400)
 
         /* Aplica os insets reais da barra de estado + barra de navegação + teclado virtual (IME).
          * Quando o teclado abre, a WebView encolhe exatamente acima dele;
@@ -205,6 +220,11 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AndroidBridge(this), "Android")
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                esconderSplash()
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
                 if (url.startsWith("https://balcaoagricola.github.io") ||
@@ -329,6 +349,67 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun criarSplashView(): View {
+        val density = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#FAF7F2"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        val logo = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            val sz = (108 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                bottomMargin = (16 * density).toInt()
+            }
+        }
+        val titulo = TextView(this).apply {
+            text = "Ponto Digital"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F2942"))
+            gravity = Gravity.CENTER
+        }
+        val sub = TextView(this).apply {
+            text = "Balcão Agrícola · Gaspar & Novo, Lda"
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#64748B"))
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (4 * density).toInt()
+                bottomMargin = (20 * density).toInt()
+            }
+        }
+        val prog = ProgressBar(this).apply {
+            val sz = (28 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz)
+        }
+        box.addView(logo)
+        box.addView(titulo)
+        box.addView(sub)
+        box.addView(prog)
+        return box
+    }
+
+    private fun esconderSplash() {
+        val sv = splashView ?: return
+        splashView = null
+        sv.animate()
+            .alpha(0f)
+            .setDuration(260)
+            .withEndAction {
+                try { rootLayout.removeView(sv) } catch (_: Exception) {}
+            }
+            .start()
+    }
+
     private fun registarMonitorRede() {
         try {
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -421,8 +502,31 @@ class MainActivity : AppCompatActivity() {
 
     inner class AndroidBridge(private val ctx: Context) {
         @JavascriptInterface
+        fun openLocationSettings() {
+            runOnUiThread {
+                try {
+                    val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    ctx.startActivity(i)
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun isGpsEnabled(): Boolean {
+            return try {
+                val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            } catch (_: Exception) {
+                true
+            }
+        }
+
+        @JavascriptInterface
         fun showNotification(title: String?, body: String?) {
-            val titulo = if (title.isNullOrBlank()) "Ponto · Balcão Agrícola" else title
+            val titulo = if (title.isNullOrBlank()) "Ponto Digital" else title
             val texto = body.orEmpty()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
@@ -439,7 +543,7 @@ class MainActivity : AppCompatActivity() {
             val pending = PendingIntent.getActivity(ctx, 0, intent, pendingFlags)
 
             val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_ponto)
                 .setContentTitle(titulo)
                 .setContentText(texto)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
