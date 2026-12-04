@@ -70,7 +70,7 @@ jobs:
           splash_dir = os.path.join(base, "drawable-nodpi")
           os.makedirs(splash_dir, exist_ok=True)
           splash_img = img.copy()
-          splash_img.thumbnail((800, 560), Image.Resampling.LANCZOS)
+          splash_img.thumbnail((1080, 720), Image.Resampling.LANCZOS)
           splash_img.save(os.path.join(splash_dir, "splash_logo.png"))
           print("Ícones adaptativos, clássicos e splash_logo gerados com sucesso!")
           PY
@@ -127,8 +127,8 @@ jobs:
       - name: Publicar APK em GitHub Release (download direto em 1 clique)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v12.42
-          name: "Ponto Digital · Balcão Agrícola APK (v12.42)"
+          tag_name: apk-v12.43
+          name: "Ponto Digital · Balcão Agrícola APK (v12.43)"
           body: |
             APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.42)**.
 
