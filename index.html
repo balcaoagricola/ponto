@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.43 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.44 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -1362,6 +1362,22 @@
     .camera-btn-secondary { background: rgba(255,255,255,0.15); color: #fff; }
 
     textarea, input, .form-control { max-width: 100%; }
+
+    /* ═══ APROVEITAMENTO SUPERIOR EM SMARTPHONE / APK (MANTÉM CARTÃO E FUNDO) ═══ */
+    @media (max-width: 639px) {
+      body {
+        align-items: flex-start;
+        padding:
+          max(4px, env(safe-area-inset-top))
+          max(10px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+      }
+      .container {
+        max-height: none;
+        height: 100%;
+      }
+    }
 
     /* ═══ ADAPTAÇÃO RESPONSIVA ÚNICA (SMARTPHONE / APK + PC DESKTOP) ═══ */
     @media (min-width: 640px) {
