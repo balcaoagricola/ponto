@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.40 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.41 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -2991,6 +2991,14 @@ function mostrarPopup(cfg) {
   } else if (cfg.botoes) {
     cfg.botoes.forEach(function(b){ var btn = document.createElement('button'); btn.type = "button"; btn.className = "toast-btn " + (b.classe || "toast-btn-primary"); btn.innerText = b.texto; btn.onclick = b.acao; acts.appendChild(btn); });
   } else {
+    if (cfg.tipo === "erro" && /Sem sinal GPS|localiza[çc][ãa]o/i.test(String(cfg.mensagem || "")) && window.Android && typeof window.Android.openLocationSettings === "function") {
+      var btnGps = document.createElement('button');
+      btnGps.type = "button";
+      btnGps.className = "toast-btn toast-btn-secondary";
+      btnGps.innerText = "📍 Ligar GPS";
+      btnGps.onclick = function() { try { window.Android.openLocationSettings(); } catch (eG) {} fecharToast(); };
+      acts.appendChild(btnGps);
+    }
     var btn = document.createElement('button'); btn.type = "button"; btn.className = "toast-btn toast-btn-primary"; btn.innerText = "Concluir"; btn.onclick = fecharToast; acts.appendChild(btn);
   }
   ov.style.display = "flex";
