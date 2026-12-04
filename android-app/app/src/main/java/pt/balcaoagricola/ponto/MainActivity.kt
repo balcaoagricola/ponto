@@ -1,0 +1,401 @@
+package pt.balcaoagricola.ponto
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.max
+
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val APP_URL = "https://balcaoagricola.github.io/ponto/"
+        private const val CHANNEL_ID = "ponto_balcao_alertas_v1"
+        private const val REQ_PERMS = 1001
+    }
+
+    private lateinit var rootLayout: FrameLayout
+    private lateinit var webView: WebView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var cameraImageUri: Uri? = null
+    private var notifCounter = 100
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = filePathCallback
+        filePathCallback = null
+        if (callback == null) return@registerForActivityResult
+
+        if (result.resultCode != Activity.RESULT_OK) {
+            callback.onReceiveValue(null)
+            return@registerForActivityResult
+        }
+
+        val data = result.data
+        val uris = mutableListOf<Uri>()
+
+        if (data?.clipData != null) {
+            val clip = data.clipData!!
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i).uri?.let { uris.add(it) }
+            }
+        } else if (data?.data != null) {
+            uris.add(data.data!!)
+        } else if (cameraImageUri != null) {
+            uris.add(cameraImageUri!!)
+        }
+
+        callback.onReceiveValue(if (uris.isNotEmpty()) uris.toTypedArray() else null)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        /* Edge-to-Edge limpo com ajuste real do teclado virtual (IME) para Android 7 até Android 17 */
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+
+        rootLayout = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#FAF7F2"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        webView = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#FAF7F2"))
+        }
+
+        rootLayout.addView(webView)
+        setContentView(rootLayout)
+
+        /* Aplica os insets reais da barra de estado + barra de navegação + teclado virtual (IME).
+         * Quando o teclado abre, a WebView encolhe exatamente acima dele;
+         * quando o teclado fecha na setinha para baixo, volta ao normal no próprio milissegundo. */
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomPadding = max(sysBars.bottom, ime.bottom)
+            view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomPadding)
+            insets
+        }
+
+        criarCanalNotificacoes()
+        pedirPermissoesEssenciais()
+        configurarWebView()
+        configurarBotaoVoltar()
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState)
+        } else {
+            webView.loadUrl(APP_URL)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configurarWebView() {
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.databaseEnabled = true
+        settings.setGeolocationEnabled(true)
+        settings.allowFileAccess = true
+        settings.allowContentAccess = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        /* Com internet usa versão mais recente; sem internet abre imediatamente da cache local (Modo Offline) */
+        settings.cacheMode = if (temInternet()) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.setSupportZoom(false)
+
+        /* Garante que marca e modelo reais do smartphone aparecem sempre no User-Agent */
+        val marca = Build.MANUFACTURER.orEmpty().trim()
+        val modelo = Build.MODEL.orEmpty().trim()
+        val infoEquip = if (modelo.startsWith(marca, ignoreCase = true)) modelo else "$marca $modelo".trim()
+        if (infoEquip.isNotEmpty() && !settings.userAgentString.contains(modelo, ignoreCase = true)) {
+            settings.userAgentString = settings.userAgentString + " ($infoEquip)"
+        }
+
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        /* Ponte nativa ligada ao index.html (window.Android.showNotification) */
+        webView.addJavascriptInterface(AndroidBridge(this), "Android")
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                if (url.startsWith("https://balcaoagricola.github.io") ||
+                    url.startsWith("https://script.google.com") ||
+                    url.startsWith("https://script.googleusercontent.com")
+                ) {
+                    return false
+                }
+                /* Links externos (Google Drive, PDFs, mailto, tel) abrem na app adequada do Android */
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    /* Se falhou por falta de rede, tenta 1 vez carregar a versão em cache offline antes de mostrar aviso */
+                    if (!temInternet() && view != null && view.settings.cacheMode != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                        view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
+                        view.loadUrl(APP_URL)
+                        return
+                    }
+                    val offlineHtml = """
+                        <!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width,initial-scale=1">
+                        <style>
+                          body{font-family:sans-serif;background:#faf7f2;color:#1e293b;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;}
+                          .card{background:#fff;border-radius:18px;padding:28px 22px;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.08);}
+                          h2{margin:0 0 10px;color:#0f2942;font-size:1.15rem;}
+                          p{margin:0 0 18px;color:#64748b;font-size:.92rem;line-height:1.5;}
+                          button{background:#b45309;color:#fff;border:none;border-radius:12px;padding:13px 22px;font-weight:700;font-size:.95rem;width:100%;}
+                        </style></head><body><div class="card">
+                          <h2>Sem ligação à internet</h2>
+                          <p>Verifique o Wi-Fi ou dados móveis e toque abaixo para abrir o Registo de Ponto.</p>
+                          <button onclick="location.href='$APP_URL'">Tentar novamente</button>
+                        </div></body></html>
+                    """.trimIndent()
+                    view?.loadDataWithBaseURL(APP_URL, offlineHtml, "text/html", "UTF-8", null)
+                }
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String?,
+                callback: GeolocationPermissions.Callback?
+            ) {
+                callback?.invoke(origin, true, false)
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                runOnUiThread {
+                    request?.grant(request.resources)
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                val intentsExtra = mutableListOf<Intent>()
+
+                /* Opção de tirar fotografia diretamente com a câmara para comprovativos */
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    try {
+                        val photoFile = criarFicheiroFotoTemporario()
+                        val photoUri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${packageName}.fileprovider",
+                            photoFile
+                        )
+                        cameraImageUri = photoUri
+                        val camIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                            putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        intentsExtra.add(camIntent)
+                    } catch (_: Exception) {
+                        cameraImageUri = null
+                    }
+                } else {
+                    cameraImageUri = null
+                }
+
+                val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "application/pdf"))
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+
+                val chooser = Intent(Intent.ACTION_CHOOSER).apply {
+                    putExtra(Intent.EXTRA_INTENT, contentIntent)
+                    putExtra(Intent.EXTRA_TITLE, "Escolher comprovativo ou tirar foto")
+                    if (intentsExtra.isNotEmpty()) {
+                        putExtra(Intent.EXTRA_INITIAL_INTENTS, intentsExtra.toTypedArray())
+                    }
+                }
+
+                return try {
+                    fileChooserLauncher.launch(chooser)
+                    true
+                } catch (_: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
+        }
+    }
+
+    private fun temInternet(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val net = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(net) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun criarFicheiroFotoTemporario(): File {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        return File.createTempFile("COMPROVATIVO_${stamp}_", ".jpg", cacheDir)
+    }
+
+    private fun configurarBotaoVoltar() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    moveTaskToBack(true)
+                }
+            }
+        })
+    }
+
+    private fun pedirPermissoesEssenciais() {
+        val lista = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.CAMERA
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            lista.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val faltam = lista.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (faltam.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, faltam.toTypedArray(), REQ_PERMS)
+        }
+    }
+
+    private fun criarCanalNotificacoes() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Alertas de Ponto · Balcão Agrícola",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notificações em tempo real de picagens e pedidos de ausência"
+                enableVibration(true)
+            }
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    inner class AndroidBridge(private val ctx: Context) {
+        @JavascriptInterface
+        fun showNotification(title: String?, body: String?) {
+            val titulo = if (title.isNullOrBlank()) "Ponto · Balcão Agrícola" else title
+            val texto = body.orEmpty()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+
+            val intent = Intent(ctx, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+            val pending = PendingIntent.getActivity(ctx, 0, intent, pendingFlags)
+
+            val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(titulo)
+                .setContentText(texto)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pending)
+                .build()
+
+            try {
+                NotificationManagerCompat.from(ctx).notify(notifCounter++, notif)
+            } catch (_: SecurityException) {
+            }
+        }
+    }
+}
