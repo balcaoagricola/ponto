@@ -139,8 +139,8 @@ jobs:
       - name: Publicar APK em GitHub Release (download direto em 1 clique)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v12.48
-          name: "Ponto Digital · Balcão Agrícola APK (v12.48)"
+          tag_name: apk-v12.49
+          name: "Ponto Digital · Balcão Agrícola APK (v12.49)"
           body: |
             APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.48)**.
 
