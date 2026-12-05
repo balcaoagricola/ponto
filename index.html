@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.46 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.47 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -119,6 +119,29 @@
     /* Botão Nome do PC — visível APENAS em PC desktop (nunca em smartphone / tablet / iOS / APK) */
     .pc-only-btn { display: none !important; }
     body.is-pc-device .pc-only-btn { display: flex !important; }
+    /* Opção Impressão Digital no menu Gestão — visível APENAS na APK Android com sensor biométrico */
+    .apk-bio-only-btn { display: none !important; }
+    body.has-android-bio .apk-bio-only-btn { display: flex !important; }
+    .bio-ponto-btn {
+      display: none;
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: var(--r-md);
+      border: 1px solid rgba(21, 128, 61, 0.28);
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      color: #14532d;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.08);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .bio-ponto-btn:active { transform: scale(0.98); }
     .pc-footer-tag { display: none; }
     body.is-pc-device .pc-footer-tag { display: inline; }
     body.is-pc-device .file-buttons { display: none !important; }
@@ -1651,6 +1674,9 @@
           </svg>
         </button>
       </div>
+      <button type="button" id="btnBioPonto" class="bio-ponto-btn" onclick="dispararBiometriaPonto_(true)">
+        <span>👆</span><span id="btnBioPontoLabel">Picar com Impressão Digital</span>
+      </button>
     </div>
   </main>
 
@@ -1786,6 +1812,11 @@
           <span class="tile-ico">💻</span>
           <span class="tile-title">Nome deste PC</span>
           <span class="tile-sub">Identificar este posto nas picagens</span>
+        </button>
+        <button type="button" class="btn apk-bio-only-btn" id="btnBioAdminTile" onclick="abrirModalBiometriaAdmin_()">
+          <span class="tile-ico">👆</span>
+          <span class="tile-title">Impressão Digital</span>
+          <span class="tile-sub" id="btnBioAdminSub">Ativar apenas em telemóvel pessoal</span>
         </button>
       </div>
       <button type="button" class="btn btn-nav-red" onclick="voltarAoEcraPrincipal()" style="margin-top:20px;">Sair do Painel</button>
@@ -6212,6 +6243,187 @@ document.addEventListener('keydown', function(ev) {
       if (sp && sp.classList.contains('active')) sp.scrollTop = 0;
     }
   });
+})();
+
+/* ═══ IMPRESSÃO DIGITAL NATIVA (APK ANDROID · ATIVAÇÃO EXCLUSIVA EM GESTÃO) ═══ */
+var _bioAutoDisparada = false;
+
+function obterInfoBiometriaApk_() {
+  try {
+    if (window.Android && typeof window.Android.getBiometricInfo === 'function') {
+      var raw = window.Android.getBiometricInfo();
+      var obj = JSON.parse(raw || '{}');
+      return { available: !!obj.available, enabled: !!obj.enabled, nome: String(obj.nome || '').trim() };
+    }
+  } catch (e) {}
+  return { available: false, enabled: false, nome: '' };
+}
+
+function atualizarUiBiometriaApk_() {
+  var info = obterInfoBiometriaApk_();
+  if (info.available) {
+    document.body.classList.add('has-android-bio');
+  } else {
+    document.body.classList.remove('has-android-bio');
+  }
+  var btnPonto = document.getElementById('btnBioPonto');
+  var lblPonto = document.getElementById('btnBioPontoLabel');
+  if (btnPonto) {
+    if (info.available && info.enabled) {
+      btnPonto.style.display = 'flex';
+      var primNome = info.nome ? info.nome.split(/\s+/)[0] : '';
+      if (lblPonto) lblPonto.textContent = primNome ? ('Picar com Impressão Digital · ' + primNome) : 'Picar com Impressão Digital';
+    } else {
+      btnPonto.style.display = 'none';
+    }
+  }
+  var subAdmin = document.getElementById('btnBioAdminSub');
+  if (subAdmin) {
+    subAdmin.textContent = (info.available && info.enabled && info.nome)
+      ? ('Ativa · ' + info.nome)
+      : 'Ativar apenas em telemóvel pessoal';
+  }
+}
+
+function dispararBiometriaPonto_(manual) {
+  if (emProcessamento) return;
+  var info = obterInfoBiometriaApk_();
+  if (!info.available || !info.enabled) return;
+  if (!manual) {
+    var secPonto = document.getElementById('section-ponto');
+    var ov = document.getElementById('toastOverlay');
+    if (!secPonto || !secPonto.classList.contains('active')) return;
+    if (ov && ov.style.display === 'flex') return;
+  }
+  preAquecerGpsSmartphone_();
+  try {
+    if (window.Android && typeof window.Android.authenticateBiometric === 'function') {
+      window.Android.authenticateBiometric();
+    }
+  } catch (e) {}
+}
+
+window._onAndroidSplashDone = function() {
+  atualizarUiBiometriaApk_();
+  if (_bioAutoDisparada) return;
+  var info = obterInfoBiometriaApk_();
+  if (info.available && info.enabled) {
+    _bioAutoDisparada = true;
+    setTimeout(function() { dispararBiometriaPonto_(false); }, 180);
+  }
+};
+
+window._onAndroidBiometricAuth = function(ok, pinBio) {
+  if (!ok) return; /* Utilizador carregou em Cancelar: fica no teclado PIN normalmente */
+  var p = String(pinBio || '').trim();
+  if (!/^[0-9]{4}$/.test(p)) return;
+  if (emProcessamento) return;
+  pinAtual = p;
+  atualizarDots();
+  setTimeout(registarPonto, 0);
+};
+
+window._onAndroidBiometricBind = function(ok, nome, erro) {
+  atualizarUiBiometriaApk_();
+  if (ok) {
+    mostrarPopup({
+      titulo: "Impressão Digital Ativa",
+      icone: "👆",
+      mensagem: "Biometria ativada neste smartphone para <b>" + esc(nome) + "</b>.<br><br>Da próxima vez que abrir a app, entra direto na impressão digital (com opção <b>Cancelar</b> para usar o PIN).",
+      tipo: "sucesso",
+      autoCloseMs: 6500
+    });
+  } else {
+    var msg = String(erro || '').trim();
+    if (!msg || /cancel/i.test(msg)) {
+      fecharToast();
+      return;
+    }
+    mostrarPopup({ titulo: "Biometria não ativada", mensagem: esc(msg), tipo: "aviso" });
+  }
+};
+
+function abrirModalBiometriaAdmin_() {
+  var info = obterInfoBiometriaApk_();
+  if (!info.available) {
+    mostrarPopup({ titulo: "Indisponível", mensagem: "Este dispositivo não suporta ou não tem impressão digital configurada nas definições do Android.", tipo: "aviso" });
+    return;
+  }
+  var funcs = Array.isArray(listaFuncionariosCache) ? listaFuncionariosCache.slice() : [];
+  var opts = '<option value="">— Selecione o colaborador —</option>';
+  funcs.forEach(function(n) {
+    var sel = (info.enabled && info.nome === n) ? ' selected' : '';
+    opts += '<option value="' + esc(n) + '"' + sel + '>' + esc(n) + '</option>';
+  });
+
+  var estadoHtml = (info.enabled && info.nome)
+    ? '<div style="background:#dcfce7; color:#14532d; border:1px solid #86efac; border-radius:12px; padding:10px 12px; font-size:0.82rem; font-weight:700; margin-bottom:12px;">✅ Ativa neste telemóvel para: <b>' + esc(info.nome) + '</b></div>'
+    : '<div style="background:#fef3c7; color:#78350f; border:1px solid #fcd34d; border-radius:12px; padding:10px 12px; font-size:0.78rem; line-height:1.4; margin-bottom:12px;">⚠️ Ativar <b>apenas</b> em smartphones pessoais dos colaboradores — nunca no equipamento partilhado da loja.</div>';
+
+  var botoes = [
+    { texto: "Fechar", classe: "toast-btn-secondary", acao: fecharToast }
+  ];
+  if (info.enabled) {
+    botoes.push({
+      texto: "Desativar",
+      classe: "toast-btn-danger",
+      acao: function() {
+        try { window.Android.clearBiometric(); } catch (e) {}
+        atualizarUiBiometriaApk_();
+        mostrarPopup({ titulo: "Desativada", icone: "🔒", mensagem: "Impressão digital removida deste smartphone. Passa a funcionar apenas por PIN.", tipo: "sucesso", autoCloseMs: 5000 });
+      }
+    });
+  }
+  botoes.push({
+    texto: info.enabled ? "Atualizar" : "Ativar Biometria",
+    classe: "toast-btn-primary",
+    acao: function() {
+      var selEl = document.getElementById('selectBioFunc');
+      var nomeEsc = selEl ? String(selEl.value || '').trim() : '';
+      if (!nomeEsc) {
+        mostrarPopup({ titulo: "Atenção", mensagem: "Selecione o colaborador dono deste smartphone.", tipo: "aviso" });
+        return;
+      }
+      mostrarPopup({ titulo: "A preparar", mensagem: "A obter dados de " + esc(nomeEsc) + "...", tipo: "processando" });
+      chamarAPIJsonp(adminParams({ action: 'obterDetalhesFuncionario', nome: nomeEsc }), function(r) {
+        if (!r || !r.ok || !r.funcionario || !/^[0-9]{4}$/.test(String(r.funcionario.pin || '').trim())) {
+          mostrarPopup({ titulo: "Erro", mensagem: "Não foi possível obter o PIN de " + esc(nomeEsc) + ".", tipo: "erro" });
+          return;
+        }
+        fecharToast();
+        setTimeout(function() {
+          try {
+            window.Android.bindBiometric(nomeEsc, String(r.funcionario.pin).trim());
+          } catch (eB) {
+            mostrarPopup({ titulo: "Erro", mensagem: "Falha ao abrir leitor biométrico.", tipo: "erro" });
+          }
+        }, 200);
+      });
+    }
+  });
+
+  mostrarPopup({
+    titulo: "Impressão Digital",
+    icone: "👆",
+    tipo: "auth",
+    mensagem:
+      estadoHtml +
+      '<div class="form-group" style="text-align:left; margin-bottom:4px;">' +
+        '<label for="selectBioFunc">Colaborador dono deste telemóvel</label>' +
+        '<select id="selectBioFunc" class="form-control">' + opts + '</select>' +
+      '</div>' +
+      '<p style="font-size:0.74rem; color:var(--text-muted); margin-top:8px; line-height:1.4;">Ao ativar, o colaborador confirma com o dedo no sensor. A digital nunca sai do telemóvel.</p>',
+    botoes: botoes
+  });
+}
+
+(function initBiometriaApk_() {
+  atualizarUiBiometriaApk_();
+  try {
+    if (window.Android && typeof window.Android.isSplashFinished === 'function' && window.Android.isSplashFinished()) {
+      window._onAndroidSplashDone();
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
