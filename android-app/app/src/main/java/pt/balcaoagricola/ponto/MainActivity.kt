@@ -727,10 +727,18 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     )
+                    val horaAtual = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    val saudacao = when {
+                        horaAtual in 5..12 -> "Bom dia"
+                        horaAtual in 13..19 -> "Boa tarde"
+                        else -> "Boa noite"
+                    }
+                    val tituloBio = if (nome.isNotBlank()) "$saudacao, $nome" else saudacao
                     val info = BiometricPrompt.PromptInfo.Builder()
-                        .setTitle("Registo de Ponto")
-                        .setSubtitle(if (nome.isNotBlank()) "$nome · Toque no sensor" else "Toque no sensor para picar")
-                        .setNegativeButtonText("Cancelar")
+                        .setTitle(tituloBio)
+                        .setSubtitle("Toque no sensor para validar a picagem")
+                        .setNegativeButtonText("Usar PIN")
+                        .setConfirmationRequired(false)
                         .setAllowedAuthenticators(
                             BiometricManager.Authenticators.BIOMETRIC_STRONG or
                                 BiometricManager.Authenticators.BIOMETRIC_WEAK
