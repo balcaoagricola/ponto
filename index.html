@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.47 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.48 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -6305,12 +6305,6 @@ function dispararBiometriaPonto_(manual) {
 
 window._onAndroidSplashDone = function() {
   atualizarUiBiometriaApk_();
-  if (_bioAutoDisparada) return;
-  var info = obterInfoBiometriaApk_();
-  if (info.available && info.enabled) {
-    _bioAutoDisparada = true;
-    setTimeout(function() { dispararBiometriaPonto_(false); }, 180);
-  }
 };
 
 window._onAndroidBiometricAuth = function(ok, pinBio) {
@@ -6329,7 +6323,7 @@ window._onAndroidBiometricBind = function(ok, nome, erro) {
     mostrarPopup({
       titulo: "Impressão Digital Ativa",
       icone: "👆",
-      mensagem: "Biometria ativada neste smartphone para <b>" + esc(nome) + "</b>.<br><br>Da próxima vez que abrir a app, entra direto na impressão digital (com opção <b>Cancelar</b> para usar o PIN).",
+      mensagem: "Biometria ativada neste smartphone para <b>" + esc(nome) + "</b>.<br><br>Sempre que quiser picar, basta tocar no botão <b>👆 Picar com Impressão Digital</b> no ecrã inicial.",
       tipo: "sucesso",
       autoCloseMs: 6500
     });
