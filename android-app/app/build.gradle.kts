@@ -11,8 +11,8 @@ android {
         applicationId = "pt.balcaoagricola.ponto"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1245
-        versionName = "12.45"
+        versionCode = 1246
+        versionName = "12.46"
     }
 
     signingConfigs {
