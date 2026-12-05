@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.51 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.52 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -4938,7 +4938,8 @@ function emitirAlertaDashboard_(titulo, corpo, categoria, aoClicar, tagEstavel) 
   tocarSomAlerta_(categoria);
   mostrarBannerAlertaVivo_(titulo, corpo, categoria, aoClicar);
   var fcmPushAtivoApk = !!(window.Android && typeof window.Android.getFcmToken === 'function' && _fcmTokenUltimoSync);
-  if (!fcmPushAtivoApk) {
+  var fcmPushAtivoWeb = !!(_fcmWebTokenUltimoSync && !fcmPushAtivoApk);
+  if (!fcmPushAtivoApk && !fcmPushAtivoWeb) {
     enviarNotificacaoSistemaAndroid_(titulo, corpo, tagEstavel || ('ponto-' + (categoria || 'info') + '-' + Date.now()));
   }
 }
@@ -4983,9 +4984,103 @@ function _executarPollAlertas_(silenciosoBase) {
 }
 
 var _fcmTokenUltimoSync = "";
+var _fcmWebTokenUltimoSync = "";
+var _fcmWebSdkPromise = null;
+var FIREBASE_WEB_CONFIG = {
+  apiKey: "AIzaSyDmjHw9TgdOIGKFeLAD-88k3e6CyNYIFzw",
+  authDomain: "ponto-balcao-agricola-e6dbc.firebaseapp.com",
+  projectId: "ponto-balcao-agricola-e6dbc",
+  storageBucket: "ponto-balcao-agricola-e6dbc.firebasestorage.app",
+  messagingSenderId: "565723554296",
+  appId: "1:565723554296:web:6aef56888934b39f76760d"
+};
+var FIREBASE_WEB_VAPID_KEY = "BBFD_qlzIQkIdvNp1s0cIlmHCwbtGyJg6LENNY3admaMyeD9Yf5HQbYKUjw8-VQJ0uikc60v7a2NXNH8fUqRxJk";
+
+function _carregarScriptExterno_(src) {
+  return new Promise(function(resolve, reject) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function _obterFirebaseWebMessaging_() {
+  if (_fcmWebSdkPromise) return _fcmWebSdkPromise;
+  _fcmWebSdkPromise = (async function() {
+    if (!window.firebase) {
+      await _carregarScriptExterno_('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+    }
+    if (!window.firebase || !window.firebase.messaging) {
+      await _carregarScriptExterno_('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+    }
+    if (!window.firebase.apps || !window.firebase.apps.length) {
+      window.firebase.initializeApp(FIREBASE_WEB_CONFIG);
+    }
+    return window.firebase.messaging();
+  })().catch(function() {
+    _fcmWebSdkPromise = null;
+    return null;
+  });
+  return _fcmWebSdkPromise;
+}
+
+async function sincronizarFcmWebAdmin_(ativar) {
+  try {
+    if (window.Android && typeof window.Android.getFcmToken === 'function') return false;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
+    if (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao) return false;
+
+    if (!ativar) {
+      var savedTok = '';
+      try { savedTok = String(localStorage.getItem('PONTO_FCM_WEB_TOKEN_V1') || '').trim(); } catch (eLs) {}
+      var tokRem = _fcmWebTokenUltimoSync || savedTok;
+      _fcmWebTokenUltimoSync = '';
+      try { localStorage.removeItem('PONTO_FCM_WEB_TOKEN_V1'); } catch (eLs2) {}
+      if (tokRem) {
+        chamarAPIJsonp(alertasParams({ action: 'removerFcmToken', fcmToken: tokRem }), function() {});
+      }
+      try {
+        if (window.firebase && window.firebase.messaging) {
+          await window.firebase.messaging().deleteToken();
+        }
+      } catch (eDel) {}
+      return true;
+    }
+
+    if (Notification.permission !== 'granted') return false;
+    var swReg = await navigator.serviceWorker.ready;
+    if (!swReg) return false;
+    var messaging = await _obterFirebaseWebMessaging_();
+    if (!messaging) return false;
+    var tok = await messaging.getToken({ vapidKey: FIREBASE_WEB_VAPID_KEY, serviceWorkerRegistration: swReg });
+    tok = String(tok || '').trim();
+    if (!tok) return false;
+    try { localStorage.setItem('PONTO_FCM_WEB_TOKEN_V1', tok); } catch (eLs3) {}
+    if (tok === _fcmWebTokenUltimoSync) return true;
+    return await new Promise(function(resolve) {
+      chamarAPIJsonp(alertasParams({ action: 'registarFcmToken', fcmToken: tok }), function(r) {
+        if (r && r.ok) {
+          _fcmWebTokenUltimoSync = tok;
+          resolve(true);
+        } else {
+          resolve(false);
+        }
+      });
+    });
+  } catch (eW) {
+    return false;
+  }
+}
+
 function sincronizarFcmPushAdmin_(ativar, tokenForcado) {
   try {
-    if (!window.Android || typeof window.Android.getFcmToken !== 'function') return;
+    if (!window.Android || typeof window.Android.getFcmToken !== 'function') {
+      sincronizarFcmWebAdmin_(ativar);
+      return;
+    }
     if (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao) return;
     var tok = String(tokenForcado || window.Android.getFcmToken() || '').trim();
     if (!tok) return;
@@ -5055,15 +5150,21 @@ async function alternarAlertasBrowser_() {
     'ponto-teste-ativos'
   );
   var temFcmApk = !!(window.Android && typeof window.Android.getFcmToken === 'function');
+  var temFcmWeb = false;
+  if (!temFcmApk && perm === 'granted') {
+    temFcmWeb = await sincronizarFcmWebAdmin_(true);
+  }
   var subMsg = '';
   if (temFcmApk) {
     subMsg = 'Push em tempo real (Firebase) ativo! Vai receber alertas mesmo com a app fechada e o ecrã bloqueado.';
+  } else if (temFcmWeb) {
+    subMsg = 'Web Push em tempo real (Firebase) ativo! Vai receber alertas no Windows/Browser mesmo com a app ou separador fechado.';
   } else if (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge') {
-    subMsg = 'Notificação de sistema enviada! Monitorização ativa a cada 15s (mesmo fora do Dashboard).';
+    subMsg = 'Notificação de sistema enviada! Monitorização ativa a cada 8s (mesmo fora do Dashboard).';
   } else if (perm === 'denied') {
-    subMsg = 'Avisos visuais e som ligados na app (15s). Para notificações no ecrã do sistema, permita Notificações nas definições do navegador.';
+    subMsg = 'Avisos visuais e som ligados na app (8s). Para notificações no ecrã do sistema, permita Notificações nas definições do navegador.';
   } else {
-    subMsg = 'Avisos visuais e som ligados na app (atualização a cada 15s).';
+    subMsg = 'Avisos visuais e som ligados na app (atualização a cada 8s).';
   }
   mostrarBannerAlertaVivo_('Alertas Ativos', subMsg, 'info');
 }
