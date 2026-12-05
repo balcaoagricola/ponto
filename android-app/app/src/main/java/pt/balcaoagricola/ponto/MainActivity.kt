@@ -57,6 +57,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -158,6 +159,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         criarCanalNotificacoes()
+        inicializarTokenFcm()
         pedirPermissoesEssenciais()
         configurarWebView()
         configurarBotaoVoltar()
@@ -592,6 +594,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun inicializarTokenFcm() {
+        try {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                if (!token.isNullOrBlank()) {
+                    getSharedPreferences("ponto_fcm", Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("fcm_token", token)
+                        .apply()
+                    val tQ = JSONObject.quote(token)
+                    runOnUiThread {
+                        try {
+                            if (::webView.isInitialized) {
+                                webView.evaluateJavascript(
+                                    "window._onAndroidFcmToken && window._onAndroidFcmToken($tQ);",
+                                    null
+                                )
+                            }
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun criarCanalNotificacoes() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -614,6 +640,20 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isSplashFinished(): Boolean = splashDone
+
+        @JavascriptInterface
+        fun getFcmToken(): String {
+            val saved = try {
+                ctx.getSharedPreferences("ponto_fcm", Context.MODE_PRIVATE)
+                    .getString("fcm_token", "") ?: ""
+            } catch (_: Exception) {
+                ""
+            }
+            if (saved.isBlank()) {
+                inicializarTokenFcm()
+            }
+            return saved
+        }
 
         @JavascriptInterface
         fun isBiometricAvailable(): Boolean {
