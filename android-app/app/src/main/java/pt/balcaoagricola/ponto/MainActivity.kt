@@ -776,6 +776,7 @@ class MainActivity : AppCompatActivity() {
                     val tituloBio = if (nome.isNotBlank()) "$saudacao, $nome" else saudacao
                     val info = BiometricPrompt.PromptInfo.Builder()
                         .setTitle(tituloBio)
+                        .setSubtitle("Escolha uma das opções para registar o ponto")
                         .setNegativeButtonText("Usar PIN")
                         .setConfirmationRequired(false)
                         .setAllowedAuthenticators(
