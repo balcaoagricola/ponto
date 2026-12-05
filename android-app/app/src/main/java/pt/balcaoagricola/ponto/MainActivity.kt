@@ -47,6 +47,8 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -55,6 +57,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,6 +78,8 @@ class MainActivity : AppCompatActivity() {
     private var splashView: View? = null
     private var splashStartedAt: Long = 0L
     private var splashHiding = false
+    private var splashDone = false
+    private var biometricPromptActive = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraImageUri: Uri? = null
     private var notifCounter = 100
@@ -499,7 +504,14 @@ class MainActivity : AppCompatActivity() {
                 .setDuration(600)
                 .setInterpolator(DecelerateInterpolator())
                 .withEndAction {
+                    splashDone = true
                     try { rootLayout.removeView(current) } catch (_: Exception) {}
+                    try {
+                        webView.evaluateJavascript(
+                            "window._onAndroidSplashDone && window._onAndroidSplashDone();",
+                            null
+                        )
+                    } catch (_: Exception) {}
                 }
                 .start()
         }, remaining)
@@ -596,6 +608,178 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidBridge(private val ctx: Context) {
+        private val bioPrefs by lazy {
+            ctx.getSharedPreferences("ponto_bio_secure", Context.MODE_PRIVATE)
+        }
+
+        @JavascriptInterface
+        fun isSplashFinished(): Boolean = splashDone
+
+        @JavascriptInterface
+        fun isBiometricAvailable(): Boolean {
+            return try {
+                val bm = BiometricManager.from(ctx)
+                val res = bm.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.BIOMETRIC_WEAK
+                )
+                res == BiometricManager.BIOMETRIC_SUCCESS
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun getBiometricInfo(): String {
+            return try {
+                val obj = JSONObject()
+                obj.put("available", isBiometricAvailable())
+                val enabled = bioPrefs.getBoolean("bio_enabled", false) &&
+                    !bioPrefs.getString("bio_pin", "").isNullOrBlank()
+                obj.put("enabled", enabled)
+                obj.put("nome", if (enabled) (bioPrefs.getString("bio_nome", "") ?: "") else "")
+                obj.toString()
+            } catch (_: Exception) {
+                "{\"available\":false,\"enabled\":false,\"nome\":\"\"}"
+            }
+        }
+
+        @JavascriptInterface
+        fun bindBiometric(nome: String?, pin: String?) {
+            val nomeLimpo = (nome ?: "").trim()
+            val pinLimpo = (pin ?: "").trim()
+            if (nomeLimpo.isBlank() || !Regex("^[0-9]{4}$").matches(pinLimpo)) {
+                notificarBindBiometriaJs(false, "", "Dados inválidos para associar biometria.")
+                return
+            }
+            if (!isBiometricAvailable()) {
+                notificarBindBiometriaJs(false, "", "Este smartphone não tem impressão digital configurada.")
+                return
+            }
+            runOnUiThread {
+                if (biometricPromptActive) return@runOnUiThread
+                biometricPromptActive = true
+                try {
+                    val executor = ContextCompat.getMainExecutor(this@MainActivity)
+                    val prompt = BiometricPrompt(
+                        this@MainActivity,
+                        executor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                biometricPromptActive = false
+                                bioPrefs.edit()
+                                    .putBoolean("bio_enabled", true)
+                                    .putString("bio_nome", nomeLimpo)
+                                    .putString("bio_pin", pinLimpo)
+                                    .apply()
+                                notificarBindBiometriaJs(true, nomeLimpo, "")
+                            }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                biometricPromptActive = false
+                                notificarBindBiometriaJs(false, "", errString.toString())
+                            }
+                        }
+                    )
+                    val info = BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Ativar Impressão Digital")
+                        .setSubtitle("Confirmar biometria para $nomeLimpo")
+                        .setNegativeButtonText("Cancelar")
+                        .setAllowedAuthenticators(
+                            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                BiometricManager.Authenticators.BIOMETRIC_WEAK
+                        )
+                        .build()
+                    prompt.authenticate(info)
+                } catch (e: Exception) {
+                    biometricPromptActive = false
+                    notificarBindBiometriaJs(false, "", e.message ?: "Erro ao iniciar biometria.")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun authenticateBiometric() {
+            val enabled = bioPrefs.getBoolean("bio_enabled", false)
+            val nome = bioPrefs.getString("bio_nome", "") ?: ""
+            val pin = bioPrefs.getString("bio_pin", "") ?: ""
+            if (!enabled || !Regex("^[0-9]{4}$").matches(pin) || !isBiometricAvailable()) {
+                notificarAuthBiometriaJs(false, "", "unavailable")
+                return
+            }
+            runOnUiThread {
+                if (biometricPromptActive) return@runOnUiThread
+                biometricPromptActive = true
+                try {
+                    val executor = ContextCompat.getMainExecutor(this@MainActivity)
+                    val prompt = BiometricPrompt(
+                        this@MainActivity,
+                        executor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                biometricPromptActive = false
+                                notificarAuthBiometriaJs(true, pin, "")
+                            }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                biometricPromptActive = false
+                                notificarAuthBiometriaJs(false, "", "cancelled")
+                            }
+                        }
+                    )
+                    val info = BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Registo de Ponto")
+                        .setSubtitle(if (nome.isNotBlank()) "$nome · Toque no sensor" else "Toque no sensor para picar")
+                        .setNegativeButtonText("Cancelar")
+                        .setAllowedAuthenticators(
+                            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                BiometricManager.Authenticators.BIOMETRIC_WEAK
+                        )
+                        .build()
+                    prompt.authenticate(info)
+                } catch (_: Exception) {
+                    biometricPromptActive = false
+                    notificarAuthBiometriaJs(false, "", "error")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun clearBiometric(): Boolean {
+            return try {
+                bioPrefs.edit().clear().apply()
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        private fun notificarBindBiometriaJs(ok: Boolean, nome: String, erro: String) {
+            val nQ = JSONObject.quote(nome)
+            val eQ = JSONObject.quote(erro)
+            runOnUiThread {
+                try {
+                    webView.evaluateJavascript(
+                        "window._onAndroidBiometricBind && window._onAndroidBiometricBind($ok, $nQ, $eQ);",
+                        null
+                    )
+                } catch (_: Exception) {}
+            }
+        }
+
+        private fun notificarAuthBiometriaJs(ok: Boolean, pin: String, motivo: String) {
+            val pQ = JSONObject.quote(pin)
+            val mQ = JSONObject.quote(motivo)
+            runOnUiThread {
+                try {
+                    webView.evaluateJavascript(
+                        "window._onAndroidBiometricAuth && window._onAndroidBiometricAuth($ok, $pQ, $mQ);",
+                        null
+                    )
+                } catch (_: Exception) {}
+            }
+        }
+
         @JavascriptInterface
         fun openLocationSettings() {
             runOnUiThread {
