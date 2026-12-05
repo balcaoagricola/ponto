@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.49 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.50 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -4979,9 +4979,33 @@ function _executarPollAlertas_(silenciosoBase) {
   });
 }
 
+var _fcmTokenUltimoSync = "";
+function sincronizarFcmPushAdmin_(ativar, tokenForcado) {
+  try {
+    if (!window.Android || typeof window.Android.getFcmToken !== 'function') return;
+    if (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao) return;
+    var tok = String(tokenForcado || window.Android.getFcmToken() || '').trim();
+    if (!tok) return;
+    if (ativar && tok === _fcmTokenUltimoSync) return;
+    var act = ativar ? 'registarFcmToken' : 'removerFcmToken';
+    chamarAPIJsonp(alertasParams({ action: act, fcmToken: tok }), function(r) {
+      if (r && r.ok) {
+        _fcmTokenUltimoSync = ativar ? tok : "";
+      }
+    });
+  } catch (eFcm) {}
+}
+
+window._onAndroidFcmToken = function(tok) {
+  if (_alertasBrowserAtivos && tok) {
+    sincronizarFcmPushAdmin_(true, tok);
+  }
+};
+
 function iniciarMonitorAlertasSessao_() {
   pararMonitorAlertasSessao_();
   if (!_alertasBrowserAtivos || (!tokenAdminSessao && !tokenAlertasSessao && !senhaAdminSessao)) return;
+  sincronizarFcmPushAdmin_(true);
   _monitorAlertasTimer = setInterval(function() {
     _executarPollAlertas_(false);
   }, 15000);
@@ -4989,6 +5013,7 @@ function iniciarMonitorAlertasSessao_() {
 
 async function alternarAlertasBrowser_() {
   if (_alertasBrowserAtivos) {
+    sincronizarFcmPushAdmin_(false);
     _alertasBrowserAtivos = false;
     tokenAlertasSessao = "";
     try {
@@ -4998,7 +5023,7 @@ async function alternarAlertasBrowser_() {
     atualizarBotaoAlertasUI_();
     pararMonitorAlertasSessao_();
     iniciarAutoRefreshDashboard_();
-    mostrarBannerAlertaVivo_('Alertas Desativados', 'As notificações e avisos sonoros foram desligados.', 'info');
+    mostrarBannerAlertaVivo_('Alertas Desativados', 'As notificações push e avisos sonoros foram desligados.', 'info');
     return;
   }
 
@@ -5026,8 +5051,11 @@ async function alternarAlertasBrowser_() {
     'Vai receber notificações no ecrã sempre que entrar uma picagem ou pedido novo.',
     'ponto-teste-ativos'
   );
+  var temFcmApk = !!(window.Android && typeof window.Android.getFcmToken === 'function');
   var subMsg = '';
-  if (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge') {
+  if (temFcmApk) {
+    subMsg = 'Push em tempo real (Firebase) ativo! Vai receber alertas mesmo com a app fechada e o ecrã bloqueado.';
+  } else if (canalUsado === 'sw' || canalUsado === 'sw-msg' || canalUsado === 'window' || canalUsado === 'bridge') {
     subMsg = 'Notificação de sistema enviada! Monitorização ativa a cada 15s (mesmo fora do Dashboard).';
   } else if (perm === 'denied') {
     subMsg = 'Avisos visuais e som ligados na app (15s). Para notificações no ecrã do sistema, permita Notificações nas definições do navegador.';
