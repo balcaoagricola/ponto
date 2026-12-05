@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.48 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.49 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -6271,8 +6271,7 @@ function atualizarUiBiometriaApk_() {
   if (btnPonto) {
     if (info.available && info.enabled) {
       btnPonto.style.display = 'flex';
-      var primNome = info.nome ? info.nome.split(/\s+/)[0] : '';
-      if (lblPonto) lblPonto.textContent = primNome ? ('Picar com Impressão Digital · ' + primNome) : 'Picar com Impressão Digital';
+      if (lblPonto) lblPonto.textContent = 'Picar com Impressão Digital';
     } else {
       btnPonto.style.display = 'none';
     }
