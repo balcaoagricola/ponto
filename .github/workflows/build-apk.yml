@@ -98,6 +98,18 @@ jobs:
             echo "Keystore temporária gerada (adicione ANDROID_KEYSTORE_BASE64 nos Secrets para updates sem desinstalar)."
           fi
 
+      - name: Preparar google-services.json (Firebase Cloud Messaging)
+        env:
+          GS_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GS_B64" ]; then
+            echo "$GS_B64" | base64 --decode > android-app/app/google-services.json
+            echo "google-services.json carregado dos GitHub Secrets!"
+          else
+            echo "::error::Secret GOOGLE_SERVICES_JSON_BASE64 não configurado!"
+            exit 1
+          fi
+
       - name: Compilar e assinar APK Release
         working-directory: android-app
         env:
@@ -127,16 +139,15 @@ jobs:
       - name: Publicar APK em GitHub Release (download direto em 1 clique)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v12.47
-          name: "Ponto Digital · Balcão Agrícola APK (v12.47)"
+          tag_name: apk-v12.48
+          name: "Ponto Digital · Balcão Agrícola APK (v12.48)"
           body: |
-            APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.42)**.
+            APK oficial assinada do **Ponto Digital · Balcão Agrícola (v12.48)**.
 
-            **Novidades v12.42:**
-            - Logótipo grande em alta definição (`splash_logo.png`) no Ecrã de Abertura (Splash Screen)
-            - Ícone adaptativo oficial Android 8–17 (nunca corta nos cantos)
-            - Botão direto para abrir as Definições de GPS se a localização estiver desligada
-            - Ícone monocromático branco oficial na barra de notificações
-            - Teclado nativo (`WindowInsetsCompat.Type.ime()`), Modo Offline (`NetworkCallback`) e Notificações nativas
+            **Novidades v12.48:**
+            - Notificações Push em tempo real via **Firebase Cloud Messaging (FCM)** — recebe alertas de picagens e pedidos mesmo com a app fechada e o ecrã bloqueado (quando `🔔 Alertas ON` está ativo no menu Gestão)
+            - Impressão digital nativa (`BiometricPrompt`) ativável exclusivamente pela gerência em smartphones pessoais
+            - Ecrã de abertura institucional (`REGISTO DE PONTO`) em alta definição
+            - Teclado nativo (`WindowInsetsCompat`), Modo Offline e GPS inteligente
           files: Ponto-Balcao-Agricola-signed.apk
           make_latest: true
