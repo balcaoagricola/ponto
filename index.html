@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.52 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.53 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -4847,8 +4847,8 @@ function atualizarBotaoAlertasUI_() {
 }
 
 async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
+  var corpoLimpo = String(corpo || '').trim();
   var opts = {
-    body: corpo || '',
     icon: './logo.png',
     badge: './logo.png',
     vibrate: [180, 80, 180],
@@ -4856,13 +4856,14 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
     renotify: true,
     data: { url: './' }
   };
+  if (corpoLimpo) opts.body = corpoLimpo;
 
   /* 1. Ponte nativa Android (caso o WebView da APK exponha interface JS) */
   try {
     var bridges = [window.Android, window.AndroidInterface, window.NativeAndroid];
     for (var b = 0; b < bridges.length; b++) {
       if (bridges[b] && typeof bridges[b].showNotification === 'function') {
-        bridges[b].showNotification(titulo, corpo);
+        bridges[b].showNotification(titulo, corpoLimpo);
         return 'bridge';
       }
     }
@@ -4872,7 +4873,9 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
   if ('Notification' in window && Notification.permission === 'granted') {
     if (ehDispositivoPC_()) {
       try {
-        var nPc = new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag, silent: false });
+        var optsPc = { icon: './logo.png', badge: './logo.png', tag: opts.tag, silent: false };
+        if (corpoLimpo) optsPc.body = corpoLimpo;
+        var nPc = new Notification(titulo, optsPc);
         nPc.onclick = function() { try { window.focus(); } catch (eF) {} nPc.close(); };
         return 'window';
       } catch (ePcN) {}
@@ -4985,6 +4988,7 @@ function _executarPollAlertas_(silenciosoBase) {
 
 var _fcmTokenUltimoSync = "";
 var _fcmWebTokenUltimoSync = "";
+try { _fcmWebTokenUltimoSync = String(localStorage.getItem('PONTO_FCM_WEB_TOKEN_V1') || '').trim(); } catch (eFcmInit) {}
 var _fcmWebSdkPromise = null;
 var FIREBASE_WEB_CONFIG = {
   apiKey: "AIzaSyDmjHw9TgdOIGKFeLAD-88k3e6CyNYIFzw",
