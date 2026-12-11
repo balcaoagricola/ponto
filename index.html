@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.53 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.54 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -3835,10 +3835,18 @@ async function registarPonto() {
       var gpsOff = await obterGpsSmartphoneComFallback_(3200);
       latOff = gpsOff.lat || 0;
       lonOff = gpsOff.lon || 0;
+      if (!latOff || !lonOff) {
+        var gps10m = obterUltimoGpsValido_(600000, 120);
+        if (gps10m && gps10m.lat && gps10m.lon) {
+          latOff = gps10m.lat;
+          lonOff = gps10m.lon;
+        }
+      }
     }
 
     var _dispOff = (isPc && _pcNomeDef) ? obterSistemaBrowserPC() : obterDetalhesDispositivo();
     var item = await guardarPicagemOffline(nome, pin, latOff, lonOff, _dispOff, isPc, _pcNomeDef, _horaToqueIso);
+    agendarRetryOfflineInteligente_(true);
     emProcessamento = false; pinAtual = ""; atualizarDots();
     if (item) {
       vibrarTecla_([25, 40, 25]);
@@ -3853,13 +3861,14 @@ async function registarPonto() {
 
   mostrarPopup({ titulo: "A Registar", mensagem: isPc ? "A validar o seu PIN..." : "A validar PIN e localização...", tipo: "processando" });
 
-  var lat = 0, lon = 0;
+  var lat = 0, lon = 0, acc = 0;
   // Em PC desktop não espera por GPS — resposta imediata!
   if (!isPc) {
     var gpsOn = await obterGpsSmartphoneComFallback_(1800);
     if (meuSeq !== _pontoReqSeq) return;
     lat = gpsOn.lat || 0;
     lon = gpsOn.lon || 0;
+    acc = Math.round(gpsOn.acc || 0);
   }
 
   var _dispPonto = (isPc && _pcNomeDef) ? obterSistemaBrowserPC() : obterDetalhesDispositivo();
@@ -3869,6 +3878,7 @@ async function registarPonto() {
     pin: pin,
     lat: lat,
     lon: lon,
+    acc: acc,
     isMock: "false",
     disp: _dispPonto,
     pcNome: _pcNomeDef,
@@ -3897,8 +3907,10 @@ async function registarPonto() {
           if (gpsRef && gpsRef.lat && gpsRef.lon) {
             lat = gpsRef.lat;
             lon = gpsRef.lon;
+            acc = Math.round(gpsRef.acc || 0);
             _payloadPonto.lat = lat;
             _payloadPonto.lon = lon;
+            _payloadPonto.acc = acc;
             _payloadPonto.idUnico = 'ON_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
             enviarTentativaPonto_(2);
             return;
@@ -6557,6 +6569,73 @@ function abrirModalBiometriaAdmin_() {
       window._onAndroidSplashDone();
     }
   } catch (e) {}
+})();
+
+/* ═══ PRÉ-AQUECIMENTO INTELIGENTE (SERVIDOR + GPS + HASHES OFFLINE + RETRY BACKOFF) ═══ */
+var _offlineRetryTimer = null;
+var _offlineRetryStep = 0;
+
+function agendarRetryOfflineInteligente_(resetar) {
+  if (resetar) _offlineRetryStep = 0;
+  if (_offlineRetryTimer) { clearTimeout(_offlineRetryTimer); _offlineRetryTimer = null; }
+  var temPend = (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0);
+  if (!temPend) { _offlineRetryStep = 0; return; }
+  var delays = [15000, 30000, 60000];
+  var espera = delays[Math.min(_offlineRetryStep, delays.length - 1)];
+  _offlineRetryTimer = setTimeout(async function() {
+    _offlineRetryTimer = null;
+    if (navigator.onLine) {
+      try { await sincronizarFilaOffline(); } catch (e1) {}
+      try { await sincronizarPedidosOffline(); } catch (e2) {}
+    }
+    if (getFilaOffline().length > 0 || getFilaPedidosOffline().length > 0) {
+      _offlineRetryStep++;
+      agendarRetryOfflineInteligente_(false);
+    } else {
+      _offlineRetryStep = 0;
+    }
+  }, espera);
+}
+
+function preAquecerServidorPonto_() {
+  if (!navigator.onLine) return;
+  try {
+    chamarAPIJsonp({ action: 'ping' }, function() {});
+  } catch (eP) {}
+}
+
+function sincronizarHashesPinsOffline_() {
+  if (!navigator.onLine) return;
+  var LS_HASH_TS = 'PONTO_HASHES_SYNC_TS_V1';
+  try {
+    var ult = parseInt(localStorage.getItem(LS_HASH_TS) || '0', 10) || 0;
+    if ((Date.now() - ult) < 12 * 60 * 60 * 1000 && Object.keys(getPinRevMapa() || {}).length >= 5) return;
+  } catch (eTs) {}
+  try {
+    chamarAPIJsonp({ action: 'obterHashesPinsOffline' }, function(r) {
+      if (r && r.ok && r.hashes && typeof r.hashes === 'object') {
+        var mapa = getPinRevMapa() || {};
+        var kList = Object.keys(r.hashes);
+        for (var i = 0; i < kList.length; i++) {
+          if (kList[i] && r.hashes[kList[i]]) mapa[kList[i]] = r.hashes[kList[i]];
+        }
+        gravarJsonSeguro(LS_PIN_REV, mapa);
+        try { idbGravar_(LS_PIN_REV, mapa); } catch (eIdbH) {}
+        try { localStorage.setItem(LS_HASH_TS, String(Date.now())); } catch (eTs2) {}
+      }
+    });
+  } catch (eH) {}
+}
+
+(function initAceleracaoArranque_() {
+  setTimeout(function() {
+    preAquecerServidorPonto_();
+    if (!ehDispositivoPC_()) preAquecerGpsSmartphone_();
+  }, 250);
+  setTimeout(function() {
+    sincronizarHashesPinsOffline_();
+    agendarRetryOfflineInteligente_(true);
+  }, 1600);
 })();
 </script>
 </body>
