@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.54 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.55 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -6619,8 +6619,9 @@ function sincronizarHashesPinsOffline_() {
         for (var i = 0; i < kList.length; i++) {
           if (kList[i] && r.hashes[kList[i]]) mapa[kList[i]] = r.hashes[kList[i]];
         }
-        gravarJsonSeguro(LS_PIN_REV, mapa);
-        try { idbGravar_(LS_PIN_REV, mapa); } catch (eIdbH) {}
+        gravarJsonSeguro(PIN_REV, mapa);
+        gravarJsonSeguro(PIN_REV_BAK, mapa);
+        try { gravarIdbPonto_("pin_rev_mapa", mapa); } catch (eIdbH) {}
         try { localStorage.setItem(LS_HASH_TS, String(Date.now())); } catch (eTs2) {}
       }
     });
