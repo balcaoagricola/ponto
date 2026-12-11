@@ -7,12 +7,13 @@
  *            e compatibilidade total com PC, Tablet, Smartphone e APK.
  * ============================================================================
  */
-const CACHE_NAME = 'ponto-balcao-agricola-v12.56';
+const CACHE_NAME = 'ponto-balcao-agricola-v12.57';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './responder.html',
   './logo.png',
+  './notif-icon.png',
   './manifest.json',
   './icon.svg'
 ];
@@ -110,8 +111,8 @@ self.addEventListener('push', (event) => {
   const corpo = String(notif.body || data.body || '').trim();
   const tagEstavel = String(data.tag || ('ponto-push-' + titulo)).substring(0, 80);
   const opts = {
-    icon: './logo.png',
-    badge: './logo.png',
+    icon: './notif-icon.png',
+    badge: './notif-icon.png',
     vibrate: [180, 80, 180],
     tag: tagEstavel,
     renotify: false,
@@ -146,8 +147,8 @@ self.addEventListener('message', (event) => {
   if (data.type === 'SHOW_NOTIFICATION' && self.registration && self.registration.showNotification) {
     const corpoMsg = String(data.body || '').trim();
     const optsMsg = {
-      icon: './logo.png',
-      badge: './logo.png',
+      icon: './notif-icon.png',
+      badge: './notif-icon.png',
       vibrate: [180, 80, 180],
       tag: data.tag || ('ponto-ba-' + Date.now()),
       renotify: true,

@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.56 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.57 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -4861,8 +4861,8 @@ function atualizarBotaoAlertasUI_() {
 async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
   var corpoLimpo = String(corpo || '').trim();
   var opts = {
-    icon: './logo.png',
-    badge: './logo.png',
+    icon: './notif-icon.png',
+    badge: './notif-icon.png',
     vibrate: [180, 80, 180],
     tag: tagUnica || ('ponto-ba-' + Date.now()),
     renotify: true,
@@ -4885,7 +4885,7 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
   if ('Notification' in window && Notification.permission === 'granted') {
     if (ehDispositivoPC_()) {
       try {
-        var optsPc = { icon: './logo.png', badge: './logo.png', tag: opts.tag, silent: false };
+        var optsPc = { icon: './notif-icon.png', badge: './notif-icon.png', tag: opts.tag, silent: false };
         if (corpoLimpo) optsPc.body = corpoLimpo;
         var nPc = new Notification(titulo, optsPc);
         nPc.onclick = function() { try { window.focus(); } catch (eF) {} nPc.close(); };
@@ -4919,7 +4919,7 @@ async function enviarNotificacaoSistemaAndroid_(titulo, corpo, tagUnica) {
     } catch (eSwN) {}
 
     try {
-      var nFb = new Notification(titulo, { body: corpo, icon: './logo.png', badge: './logo.png', tag: opts.tag });
+      var nFb = new Notification(titulo, { body: corpo, icon: './notif-icon.png', badge: './notif-icon.png', tag: opts.tag });
       nFb.onclick = function() { try { window.focus(); } catch (eF2) {} nFb.close(); };
       return 'window';
     } catch (eWinN) {}
