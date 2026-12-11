@@ -8,7 +8,7 @@
   ============================================================================
   Entidade : Balcão Agrícola de Gaspar & Novo, Lda
   Autor    : Luís Montez (conceção, arquitetura e desenvolvimento integral)
-  Versão   : v12.55 (Interface Web / PWA / APK — invisível nos dispositivos)
+  Versão   : v12.56 (Interface Web / PWA / APK — invisível nos dispositivos)
 
   OBJETIVO:
     Disponibilizar uma interface rápida, intuitiva e segura para registo de
@@ -4989,6 +4989,7 @@ function _executarPollAlertas_(silenciosoBase) {
       return;
     }
     if (!silenciosoBase && snapAnt) detetarNovidadesDashboard_(snapAnt, r);
+    r._localTs = Date.now();
     _dashSnapshotAtual = r;
     gravarJsonSeguro(LS_DASH_SNAP, r);
     renderizarResumoInteligenteAdmin_(r);
@@ -5001,6 +5002,19 @@ function _executarPollAlertas_(silenciosoBase) {
 var _fcmTokenUltimoSync = "";
 var _fcmWebTokenUltimoSync = "";
 try { _fcmWebTokenUltimoSync = String(localStorage.getItem('PONTO_FCM_WEB_TOKEN_V1') || '').trim(); } catch (eFcmInit) {}
+function obterDeviceIdAlertas_() {
+  var LS_DEV = 'PONTO_DEVICE_ID_V1';
+  try {
+    var d = String(localStorage.getItem(LS_DEV) || '').trim();
+    if (d && d.length >= 8) return d;
+    var prefix = (window.Android && typeof window.Android.getFcmToken === 'function') ? 'apk_' : 'web_';
+    d = prefix + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem(LS_DEV, d);
+    return d;
+  } catch (e) {
+    return '';
+  }
+}
 var _fcmWebSdkPromise = null;
 var FIREBASE_WEB_CONFIG = {
   apiKey: "AIzaSyDmjHw9TgdOIGKFeLAD-88k3e6CyNYIFzw",
@@ -5056,7 +5070,7 @@ async function sincronizarFcmWebAdmin_(ativar) {
       _fcmWebTokenUltimoSync = '';
       try { localStorage.removeItem('PONTO_FCM_WEB_TOKEN_V1'); } catch (eLs2) {}
       if (tokRem) {
-        chamarAPIJsonp(alertasParams({ action: 'removerFcmToken', fcmToken: tokRem }), function() {});
+        chamarAPIJsonp(alertasParams({ action: 'removerFcmToken', fcmToken: tokRem, deviceId: obterDeviceIdAlertas_() }), function() {});
       }
       try {
         if (window.firebase && window.firebase.messaging) {
@@ -5077,7 +5091,7 @@ async function sincronizarFcmWebAdmin_(ativar) {
     try { localStorage.setItem('PONTO_FCM_WEB_TOKEN_V1', tok); } catch (eLs3) {}
     if (tok === _fcmWebTokenUltimoSync) return true;
     return await new Promise(function(resolve) {
-      chamarAPIJsonp(alertasParams({ action: 'registarFcmToken', fcmToken: tok }), function(r) {
+      chamarAPIJsonp(alertasParams({ action: 'registarFcmToken', fcmToken: tok, deviceId: obterDeviceIdAlertas_() }), function(r) {
         if (r && r.ok) {
           _fcmWebTokenUltimoSync = tok;
           resolve(true);
@@ -5102,7 +5116,7 @@ function sincronizarFcmPushAdmin_(ativar, tokenForcado) {
     if (!tok) return;
     if (ativar && tok === _fcmTokenUltimoSync) return;
     var act = ativar ? 'registarFcmToken' : 'removerFcmToken';
-    chamarAPIJsonp(alertasParams({ action: act, fcmToken: tok }), function(r) {
+    chamarAPIJsonp(alertasParams({ action: act, fcmToken: tok, deviceId: obterDeviceIdAlertas_() }), function(r) {
       if (r && r.ok) {
         _fcmTokenUltimoSync = ativar ? tok : "";
       }
@@ -5188,8 +5202,9 @@ async function alternarAlertasBrowser_() {
 function detetarNovidadesDashboard_(anterior, novo) {
   if (!_alertasBrowserAtivos || !anterior || !novo || !novo.ok) return;
   try {
-    /* Se mudou o dia entre o snapshot anterior e o atual, apenas atualiza a base sem disparar falsos alertas */
+    /* Se mudou o dia OU se o snapshot anterior tiver mais de 90s (ex.: acabou de abrir o PC/app), apenas atualiza a base sem disparar alertas antigos */
     if (anterior.dataHojeIso && novo.dataHojeIso && anterior.dataHojeIso !== novo.dataHojeIso) return;
+    if (!anterior._localTs || (Date.now() - anterior._localTs) > 90000) return;
 
     var dataRef = String(novo.dataHojeIso || '').trim();
     var pAnt = anterior.totalPedidosPendentes || 0;
@@ -5203,12 +5218,20 @@ function detetarNovidadesDashboard_(anterior, novo) {
         'ponto-ped-' + dataRef + '-' + pNov
       );
     }
+    var agoraDt = new Date();
+    var minAgora = agoraDt.getHours() * 60 + agoraDt.getMinutes();
     var mapaAnt = {};
     (anterior.employees || []).forEach(function(e) { mapaAnt[e.nome] = e.picagens; });
     (novo.employees || []).forEach(function(e) {
       if (mapaAnt[e.nome] !== undefined && mapaAnt[e.nome] !== e.picagens && e.picagens && e.picagens !== '—') {
         var horasMatch = String(e.picagens || '').match(/\d{2}:\d{2}/g);
         var ultHora = (horasMatch && horasMatch.length) ? horasMatch[horasMatch.length - 1] : '';
+        /* Ignora picagens cuja hora já passou há mais de 10 minutos (evita alertas atrasados) */
+        if (ultHora) {
+          var ptsH = ultHora.split(':');
+          var minPic = (parseInt(ptsH[0], 10) * 60) + parseInt(ptsH[1], 10);
+          if (!isNaN(minPic) && (minAgora - minPic) > 10) return;
+        }
         var tipoTxt = e.aberto ? 'Entrada' : 'Saída';
         var tituloCurto = (e.aberto ? '🟢 ' : '🔴 ') + e.nome + ' · ' + tipoTxt + (ultHora ? (' ' + ultHora) : '');
         emitirAlertaDashboard_(
@@ -5216,7 +5239,7 @@ function detetarNovidadesDashboard_(anterior, novo) {
           '',
           e.aberto ? 'entrada' : 'saida',
           null,
-          'ponto-pic-' + dataRef + '-' + e.nome + '-' + e.picagens
+          'ponto-' + dataRef + '-' + String(e.nome || '').replace(/\s+/g, '') + '-' + ultHora.replace(':', '')
         );
       }
     });
@@ -5258,6 +5281,7 @@ function setFiltroDashboard_(filtro) {
 
 function renderizarDashboardCompleto_(r, ehCacheLocal) {
   if (!r || !r.ok) return;
+  if (!ehCacheLocal) r._localTs = Date.now();
   _dashSnapshotAtual = r;
 
   var pill = document.getElementById('dashSyncPill');

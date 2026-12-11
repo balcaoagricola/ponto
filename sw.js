@@ -7,7 +7,7 @@
  *            e compatibilidade total com PC, Tablet, Smartphone e APK.
  * ============================================================================
  */
-const CACHE_NAME = 'ponto-balcao-agricola-v12.55';
+const CACHE_NAME = 'ponto-balcao-agricola-v12.56';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -101,14 +101,20 @@ self.addEventListener('push', (event) => {
   }
   const notif = (payload && payload.notification) || {};
   const data = (payload && payload.data) || {};
+  /* Ignora silenciosamente notificações antigas (> 5 min) que tenham ficado retidas enquanto o PC/telemóvel esteve offline ou suspenso */
+  const tsPush = Number(data.ts || 0);
+  if (tsPush > 0 && (Date.now() - tsPush) > 300000) {
+    return;
+  }
   const titulo = String(notif.title || data.title || 'Ponto Digital').trim();
   const corpo = String(notif.body || data.body || '').trim();
+  const tagEstavel = String(data.tag || ('ponto-push-' + titulo)).substring(0, 80);
   const opts = {
     icon: './logo.png',
     badge: './logo.png',
     vibrate: [180, 80, 180],
-    tag: 'ponto-push-' + Date.now(),
-    renotify: true,
+    tag: tagEstavel,
+    renotify: false,
     data: { url: './' }
   };
   if (corpo) opts.body = corpo;
