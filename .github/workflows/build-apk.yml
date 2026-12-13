@@ -82,20 +82,12 @@ jobs:
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           KS_FILE="${{ runner.temp }}/ponto-release.jks"
-          if [ -n "$KS_B64" ]; then
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
             echo "$KS_B64" | base64 --decode > "$KS_FILE"
             echo "Keystore permanente carregada dos GitHub Secrets!"
           else
-            keytool -genkeypair -v \
-              -keystore "$KS_FILE" \
-              -storepass "${KS_PASS:-BalcaoAgricola2026!}" \
-              -keypass "${KS_PASS:-BalcaoAgricola2026!}" \
-              -alias "${KS_ALIAS:-ponto_key}" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Ponto Digital, OU=TI, O=Gaspar e Novo Lda, L=Pataias, ST=Leiria, C=PT"
-            echo "Keystore temporária gerada (adicione ANDROID_KEYSTORE_BASE64 nos Secrets para updates sem desinstalar)."
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD e ANDROID_KEY_ALIAS são obrigatórios!"
+            exit 1
           fi
 
       - name: Preparar google-services.json (Firebase Cloud Messaging)
@@ -114,9 +106,9 @@ jobs:
         working-directory: android-app
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/ponto-release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'BalcaoAgricola2026!' }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'ponto_key' }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'BalcaoAgricola2026!' }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           gradle assembleRelease --no-daemon
 
