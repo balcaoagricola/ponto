@@ -1,4 +1,4 @@
-# Registo de Ponto · Balcão Agrícola (v12.28)
+# Registo de Ponto · Balcão Agrícola (Backend v12.41 · Web v12.57 · APK v12.49)
 
 Sistema digital de registo de ponto e gestão de assiduidade de alta concorrência, gestão rigorosa de férias e feriados multi-ano (Portugal + Pataias/Alcobaça + Garcia/Marinha Grande), registo exato do nome do PC no Sheets, alertas sonoros e visuais no Dashboard, edição completa da ficha de colaboradores no Painel de Gestão, modo offline resiliente e conformidade com o **Artigo 202.º do Código do Trabalho** — 100% compatível com PC, Tablet, Smartphone e APK.
 
@@ -6,14 +6,15 @@ Sistema digital de registo de ponto e gestão de assiduidade de alta concorrênc
 
 | Ficheiro | Onde publicar | Descrição |
 |---|---|---|
-| `Código.gs` | Google Apps Script (ligado ao Google Sheets) | Backend `v12.28` (picagens de alta concorrência, edição de ficha de colaborador, férias em dias úteis, feriados multi-ano por filial, Telegram/Email profissionais) |
-| `index.html` | GitHub Pages (`balcaoagricola/ponto`) | App principal `v12.28` (PIN rápido, Editar Colaborador no Painel de Gestão, pré-visualização de feriados exata por filial, alertas sonoros + visuais, offline automático) |
+| `Código.gs` | Google Apps Script (ligado ao Google Sheets) | Backend `v12.41` (picagens imediatas + `HistoricoGeral`/Telegram/FCM em tempo real, fila resiliente 5 tentativas + guardião 5 min, férias multi-ano) |
+| `index.html` | GitHub Pages (`balcaoagricola/ponto`) | App principal `v12.57` (PIN rápido + Biometria APK, GPS indoor inteligente, modo offline blindado, Painel de Gestão completo) |
 | `responder.html` | GitHub Pages (`balcaoagricola/ponto`) | Aprovação/recusa via Email e Telegram protegida por token único com detalhe de dias úteis e feriados |
-| `sw.js` | GitHub Pages (`balcaoagricola/ponto`) | Service Worker offline (`ponto-balcao-agricola-v12.28`) |
+| `sw.js` | GitHub Pages (`balcaoagricola/ponto`) | Service Worker offline + Web Push FCM (`ponto-balcao-agricola-v12.57`) |
+| `notif-icon.png` | GitHub Pages (`balcaoagricola/ponto`) | Ícone Ultra HD (`1024x1024`) otimizado para notificações Windows/Browser |
 | `logo.png` | GitHub Pages (`balcaoagricola/ponto`) | Logótipo HD recortado com fundo transparente (`1200x741` px) |
 | `manifest.json` | GitHub Pages (`balcaoagricola/ponto`) | Manifesto PWA |
 | `icon.svg` | GitHub Pages (`balcaoagricola/ponto`) | Ícone vetorial e favicon |
-| `Manual_Sistema_de_Ponto_Balcao_Agricola.pdf` | Distribuição interna / arquivo | Manual completo (`v12.28`) para Colaboradores e Gerência |
+| `Manual_Sistema_de_Ponto_Balcao_Agricola.pdf` | Distribuição interna / arquivo | Manual completo ilustrado para Colaboradores e Gerência |
 | `Declaracao_Informacao_RGPD_Sistema_de_Ponto_Gaspar_Novo.pdf` | Distribuição interna / RH | Informação RGPD (Art. 13.º) & Declaração de Tomada de Conhecimento em duplicado |
 
 ---
@@ -50,7 +51,7 @@ Sistema digital de registo de ponto e gestão de assiduidade de alta concorrênc
 ### 5. Alta Concorrência, Modo Offline & Conformidade Legal (Art. 202.º CT)
 - Secção crítica ultracurta no servidor + fila diferida (`picagem_diferida`) para nunca devolver "Servidor ocupado" mesmo com toda a equipa a picar ao mesmo tempo.
 - Modo offline automático (`localStorage` + `IndexedDB`) com preservação da hora exata e deduplicação por `idUnico`.
-- `HistoricoGeral` protegido como prova legal imutável + correções manuais com justificação obrigatória + backups diários automáticos no Google Drive (retenção de 15 dias).
+- `HistoricoGeral` protegido como prova legal imutável + registo imediato na picagem + fila de segundo plano (`processarJobs` + guardião `vigiarFilaJobs_` de 5 em 5 min, até 5 tentativas e registo `ERRO_FILA` em caso de falha definitiva) + backups diários automáticos no Google Drive (retenção de 15 dias) e sinal de vida diário `SISTEMA_OK`.
 
 ---
 
