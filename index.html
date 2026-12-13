@@ -1819,7 +1819,10 @@
           <span class="tile-sub" id="btnBioAdminSub">Ativar apenas em telemóvel pessoal</span>
         </button>
       </div>
-      <button type="button" class="btn btn-nav-red" onclick="voltarAoEcraPrincipal()" style="margin-top:20px;">Sair do Painel</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+        <button type="button" class="btn btn-nav-red" onclick="voltarAoEcraPrincipal()" style="flex:1; min-width:160px;">Sair do Painel</button>
+        <button type="button" id="btnEsquecerSessaoAdmin" class="btn" onclick="esquecerSessaoAdminGuardada()" style="display:none; flex:1; min-width:190px; background:#fff; color:var(--brand-red); border:1.5px solid #fecaca;">🔒 Esquecer sessão neste PC</button>
+      </div>
     </div>
 
     <div id="admin-sub-dashboard" style="display:none;">
@@ -3425,11 +3428,45 @@ function configurarNomePcModal() {
   setTimeout(function(){ var el = document.getElementById('inputNomePcModal'); if (el) el.focus(); }, 120);
 }
 
-function abrirModalSenhaAdmin() {
+var LS_ADMIN_REMEMBER_TK = 'PONTO_ADMIN_REMEMBER_TK_V1';
+
+function _entrarNoPainelAdminUI_(token) {
+  tokenAdminSessao = token || tokenAdminSessao || "";
+  if (_alertasBrowserAtivos && tokenAdminSessao) {
+    tokenAlertasSessao = tokenAdminSessao;
+    try { localStorage.setItem('PONTO_ALERTAS_TOKEN_V1', tokenAlertasSessao); } catch (eTkS1) {}
+  }
+  fecharToast();
+  document.getElementById('section-ponto').classList.remove('active');
+  document.getElementById('section-falta-func').classList.remove('active');
+  document.getElementById('section-admin').classList.add('active');
+  document.getElementById('headerTitle').style.display = 'block';
+  document.getElementById('headerClockBox').style.display = 'flex';
+  garantirSelectsPopulados_();
+  atualizarBadgeOffline();
+  voltarAoMenuCentralAdmin();
+  preCarregarResumoAdmin_();
+  atualizarBotaoAlertasUI_();
+  iniciarMonitorAlertasSessao_();
+  var btnEsq = document.getElementById('btnEsquecerSessaoAdmin');
+  if (btnEsq) {
+    var temGuardado = false;
+    try { temGuardado = !!localStorage.getItem(LS_ADMIN_REMEMBER_TK); } catch (e) {}
+    btnEsq.style.display = temGuardado ? 'inline-flex' : 'none';
+  }
+}
+
+function esquecerSessaoAdminGuardada() {
+  try { localStorage.removeItem(LS_ADMIN_REMEMBER_TK); } catch (e) {}
+  voltarAoEcraPrincipal();
+  mostrarPopup({ titulo: "Sessão Terminada", mensagem: "A sessão guardada neste dispositivo foi removida.", tipo: "sucesso" });
+}
+
+function _abrirPromptSenhaAdmin_() {
   mostrarPopup({
     titulo: "Autenticação",
     tipo: "auth",
-    mensagem: '<p style="margin-bottom:14px; color:var(--text-muted); font-size:0.9rem;">Área reservada à gerência.</p><div class="password-eye-wrapper"><input type="password" id="inputSenhaPopup" class="form-control pin-input-masked" placeholder="Palavra-passe" autocomplete="current-password"><button type="button" class="eye-toggle-btn" onclick="alternarVisibilidadeSenhaInput(\'inputSenhaPopup\', this)" aria-label="Mostrar ou ocultar palavra-passe">👁️</button></div><p style="margin-top:10px; font-size:0.72rem; color:var(--text-light);">Pressione <b>Enter</b> para entrar</p>',
+    mensagem: '<p style="margin-bottom:14px; color:var(--text-muted); font-size:0.9rem;">Área reservada à gerência.</p><div class="password-eye-wrapper"><input type="password" id="inputSenhaPopup" class="form-control pin-input-masked" placeholder="Palavra-passe" autocomplete="current-password"><button type="button" class="eye-toggle-btn" onclick="alternarVisibilidadeSenhaInput(\'inputSenhaPopup\', this)" aria-label="Mostrar ou ocultar palavra-passe">👁️</button></div><label style="display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; font-size:0.84rem; color:var(--text-muted); cursor:pointer; user-select:none;"><input type="checkbox" id="chkLembrarAdmin" style="width:16px; height:16px; accent-color:var(--brand-green);"> Manter sessão iniciada neste dispositivo (14 dias)</label><p style="margin-top:8px; font-size:0.72rem; color:var(--text-light);">Pressione <b>Enter</b> para entrar</p>',
     botoes: [
       { texto: "Cancelar", classe: "toast-btn-secondary", acao: fecharToast },
       { texto: "Entrar", classe: "toast-btn-primary", acao: tentarEntrarAdmin }
@@ -3441,6 +3478,25 @@ function abrirModalSenhaAdmin() {
     i.focus();
     if (!i._enterBound) { i._enterBound = true; i.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); tentarEntrarAdmin(); } }); }
   }, 120);
+}
+
+function abrirModalSenhaAdmin() {
+  var tkGuardado = "";
+  try { tkGuardado = String(localStorage.getItem(LS_ADMIN_REMEMBER_TK) || "").trim(); } catch (e) {}
+  if (tkGuardado && navigator.onLine) {
+    mostrarPopup({ titulo: "Acesso Rápido", mensagem: "A validar sessão guardada...", tipo: "processando" });
+    chamarAPIJsonp({ action: "verificarSenha", token: tkGuardado }, function(r) {
+      if (r && r.ok && r.token) {
+        try { localStorage.setItem(LS_ADMIN_REMEMBER_TK, r.token); } catch (e2) {}
+        _entrarNoPainelAdminUI_(r.token);
+      } else {
+        try { localStorage.removeItem(LS_ADMIN_REMEMBER_TK); } catch (e3) {}
+        _abrirPromptSenhaAdmin_();
+      }
+    });
+    return;
+  }
+  _abrirPromptSenhaAdmin_();
 }
 
 function atualizarBadgePendentesTile_(count) {
@@ -3518,26 +3574,16 @@ function tentarEntrarAdmin() {
   if (!el) return;
   var s = el.value;
   if (!s) return;
+  var chkLembrar = document.getElementById('chkLembrarAdmin');
+  var querLembrar = !!(chkLembrar && chkLembrar.checked);
   mostrarPopup({ titulo: "A Processar", mensagem: "A verificar...", tipo: "processando" });
   chamarAPIJsonp({ action: "verificarSenha", senha: s }, function(r) {
     if (r && r.ok) {
       senhaAdminSessao = s; tokenAdminSessao = r.token || "";
-      if (_alertasBrowserAtivos && tokenAdminSessao) {
-        tokenAlertasSessao = tokenAdminSessao;
-        try { localStorage.setItem('PONTO_ALERTAS_TOKEN_V1', tokenAlertasSessao); } catch (eTkS1) {}
+      if (querLembrar && tokenAdminSessao) {
+        try { localStorage.setItem(LS_ADMIN_REMEMBER_TK, tokenAdminSessao); } catch (eRem) {}
       }
-      fecharToast();
-      document.getElementById('section-ponto').classList.remove('active');
-      document.getElementById('section-falta-func').classList.remove('active');
-      document.getElementById('section-admin').classList.add('active');
-      document.getElementById('headerTitle').style.display = 'block';
-      document.getElementById('headerClockBox').style.display = 'flex';
-      garantirSelectsPopulados_();
-      atualizarBadgeOffline();
-      voltarAoMenuCentralAdmin();
-      preCarregarResumoAdmin_();
-      atualizarBotaoAlertasUI_();
-      iniciarMonitorAlertasSessao_();
+      _entrarNoPainelAdminUI_(tokenAdminSessao);
     } else {
       mostrarPopup({ titulo: "Acesso Negado", mensagem: esc((r && r.erro) || "Palavra-passe incorreta."), tipo: "erro" });
     }
