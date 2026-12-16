@@ -1040,11 +1040,17 @@
     }
     .pin-dots-big { display: flex; justify-content: center; gap: 18px; margin: 2px 0; }
     .pin-dots-big .pin-dot {
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #ffffff;
       border: 2px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
       transition: all .18s cubic-bezier(.34,1.56,.64,1);
     }
     .pin-dots-big .pin-dot.filled {
@@ -2476,7 +2482,7 @@ async function sincronizarFilaOffline() {
   await sincronizarPedidosOffline();
 }
 
-async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode, pcNome, horaIsoPersonalizada) {
+async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode, pcNome, horaIsoPersonalizada, idUnicoPersonalizado) {
   var pinHash = await hashPin(pin);
   var chk = podePicarOfflineAgora(pinHash);
   if (!chk.ok) {
@@ -2488,7 +2494,7 @@ async function guardarPicagemOffline(nome, pin, lat, lon, disp, pcMode, pcNome, 
     return null;
   }
   var item = {
-    idUnico: 'OFF_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    idUnico: idUnicoPersonalizado || ('OFF_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
     nome: nome,
     pin: pin,
     lat: lat || 0,
@@ -3022,7 +3028,7 @@ var _ACOES_SOMENTE_LEITURA_ = {
 function _obterTimeoutAcaoMs_(action) {
   var a = String(action || '');
   if (a === 'gerarPdf' || a === 'gerarPdfJsonp') return 75000;
-  if (a === 'salvarPontoPorPin' || a === 'salvarPonto') return 14000;
+  if (a === 'salvarPontoPorPin' || a === 'salvarPonto') return 25000;
   if (_ACOES_SOMENTE_LEITURA_[a] && a !== 'obterResumoHoje' && a !== 'obterPedidos') return 20000;
   return 35000;
 }
@@ -3722,10 +3728,46 @@ function garantirSelectsPopulados_() {
 }
 
 var pinAtual = "";
+var _pinPreviewIdx = -1;
+var _pinPreviewTimer = null;
+var _audioCtxPin = null;
+
+function _tocarCliqueTecla_() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!_audioCtxPin) _audioCtxPin = new AC();
+    if (_audioCtxPin.state === 'suspended') _audioCtxPin.resume();
+    var osc = _audioCtxPin.createOscillator();
+    var gain = _audioCtxPin.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(680, _audioCtxPin.currentTime);
+    gain.gain.setValueAtTime(0.035, _audioCtxPin.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, _audioCtxPin.currentTime + 0.045);
+    osc.connect(gain);
+    gain.connect(_audioCtxPin.destination);
+    osc.start();
+    osc.stop(_audioCtxPin.currentTime + 0.05);
+  } catch (e) {}
+}
 
 function atualizarDots() {
   var ds = document.querySelectorAll('#dotsPonto .pin-dot');
-  for (var i = 0; i < 4; i++) { if (ds[i]) { if (i < pinAtual.length) ds[i].classList.add('filled'); else ds[i].classList.remove('filled'); } }
+  for (var i = 0; i < 4; i++) {
+    if (!ds[i]) continue;
+    if (i < pinAtual.length) {
+      ds[i].classList.add('filled');
+      ds[i].textContent = (i === _pinPreviewIdx) ? pinAtual.charAt(i) : '';
+    } else {
+      ds[i].classList.remove('filled');
+      ds[i].textContent = '';
+    }
+  }
+  var st = document.getElementById('pinStatus');
+  if (st && !emProcessamento) {
+    st.textContent = pinAtual.length > 0 ? (pinAtual.length + ' de 4 dígitos') : '';
+    st.style.color = 'var(--text-muted)';
+  }
 }
 function animarErroPin_() {
   var area = document.getElementById('pinDisplayArea');
@@ -3738,7 +3780,7 @@ function animarErroPin_() {
 function vibrarTecla_(padrao) {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(padrao || 20);
+      navigator.vibrate(padrao || 15);
     }
   } catch (e) {}
 }
@@ -3748,19 +3790,39 @@ function tecladoPress(d) {
   if (pinAtual.length === 0 && !ehDispositivoPC_()) {
     preAquecerGpsSmartphone_();
   }
-  vibrarTecla_(20);
+  vibrarTecla_(15);
+  _tocarCliqueTecla_();
   pinAtual += d;
+  _pinPreviewIdx = pinAtual.length - 1;
+  if (_pinPreviewTimer) clearTimeout(_pinPreviewTimer);
   atualizarDots();
-  if (pinAtual.length === 4) setTimeout(registarPonto, 0);
+  _pinPreviewTimer = setTimeout(function() {
+    _pinPreviewIdx = -1;
+    atualizarDots();
+  }, 450);
+  if (pinAtual.length === 4) {
+    setTimeout(function() {
+      _pinPreviewIdx = -1;
+      atualizarDots();
+      registarPonto();
+    }, 180);
+  }
 }
 function tecladoClear() {
+  if (emProcessamento) return;
   vibrarTecla_([15, 30, 15]);
+  if (_pinPreviewTimer) clearTimeout(_pinPreviewTimer);
+  _pinPreviewIdx = -1;
   pinAtual = "";
   atualizarDots();
 }
 function tecladoBack() {
+  if (emProcessamento) return;
   if (pinAtual.length) {
     vibrarTecla_(15);
+    _tocarCliqueTecla_();
+    if (_pinPreviewTimer) clearTimeout(_pinPreviewTimer);
+    _pinPreviewIdx = -1;
     pinAtual = pinAtual.slice(0,-1);
     atualizarDots();
   }
@@ -4025,7 +4087,7 @@ async function registarPonto() {
           var revNet = getPinRevMapa();
           var nomeMem = revNet[hNet];
           if (nomeMem) {
-            var itemNet = await guardarPicagemOffline(nomeMem, pin, lat, lon, _dispPonto, isPc, _pcNomeDef, _horaToqueIso);
+            var itemNet = await guardarPicagemOffline(nomeMem, pin, lat, lon, _dispPonto, isPc, _pcNomeDef, _horaToqueIso, _idUnicoOnline);
             if (itemNet) {
               vibrarTecla_([25, 40, 25]);
               mostrarPopup({
@@ -4040,7 +4102,31 @@ async function registarPonto() {
           }
         }
         animarErroPin_();
-        mostrarPopup({ titulo: "Não Registado", mensagem: esc(errTxt).replace(/\n/g, '<br>'), tipo: "erro" });
+        var tituloErro = "Atenção";
+        var iconeErro = "⚠️";
+        var msgErroFinal = esc(errTxt).replace(/\n/g, '<br>');
+        if (/pin não encontrado|pin incorreto/i.test(errTxt)) {
+          tituloErro = "PIN Incorreto";
+          iconeErro = "🔑";
+          msgErroFinal = "O código de 4 dígitos introduzido não corresponde a nenhum colaborador ativo.<br><br>Verifique os números e tente novamente.";
+        } else if (/demasiadas tentativas/i.test(errTxt)) {
+          tituloErro = "PIN Bloqueado (5 min)";
+          iconeErro = "⏳";
+        } else if (/fora do per[ií]metro/i.test(errTxt)) {
+          tituloErro = "Fora da Zona da Loja";
+          iconeErro = "📍";
+        } else if (/sem sinal gps|localização/i.test(errTxt)) {
+          tituloErro = "GPS Indisponível";
+          iconeErro = "📡";
+        } else if (/limite diário|já existe uma picagem/i.test(errTxt)) {
+          tituloErro = "Registo Não Permitido";
+          iconeErro = "⏳";
+        } else if (ehErroRede) {
+          tituloErro = "Ligação Instável";
+          iconeErro = "🌐";
+          msgErroFinal = "Não foi possível contactar o servidor neste momento. Aguarde alguns segundos e tente novamente.";
+        }
+        mostrarPopup({ titulo: tituloErro, icone: iconeErro, mensagem: msgErroFinal, tipo: "erro" });
       }
     });
   }
@@ -6022,12 +6108,13 @@ function submeterCorrecao() {
   if (!n || !d) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Selecione colaborador e data.', tipo:'erro' }); return; }
   if (!motivo) { mostrarPopup({ titulo:'Motivo Obrigatório', mensagem:'Indique o motivo da alteração (Art. 202.º CT).', tipo:'erro' }); return; }
 
+  var idCorrUnico = 'CORR_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   if (modo === 'remover') {
     var selIdx = document.getElementById('indicePicagemRemover');
     var idxVal = selIdx ? selIdx.value : '';
     if (idxVal === '') { mostrarPopup({ titulo:'Selecione a Picagem', mensagem:'Escolha a picagem que pretende remover.', tipo:'erro' }); return; }
     mostrarPopup({ titulo:'A Remover', mensagem:'A remover picagem...', tipo:'processando' });
-    chamarAPIJsonp(adminParams({ action:'corrigirPicagem', modo:'remover', nome:n, data:d, index:idxVal, motivo:motivo }), function(r) {
+    chamarAPIJsonp(adminParams({ action:'corrigirPicagem', modo:'remover', nome:n, data:d, index:idxVal, motivo:motivo, idUnico:idCorrUnico }), function(r) {
       if (r && r.ok) {
         carregarPicagensDiaCorrecao();
         preCarregarResumoAdmin_();
@@ -6042,7 +6129,7 @@ function submeterCorrecao() {
   var h = document.getElementById('horaCorrigir').value;
   if (!h) { mostrarPopup({ titulo:'Campos em Falta', mensagem:'Preencha a hora.', tipo:'erro' }); return; }
   mostrarPopup({ titulo:'A Corrigir', mensagem:'A inserir picagem...', tipo:'processando' });
-  chamarAPIJsonp(adminParams({ action:'corrigirPicagem', modo:'inserir', nome:n, data:d, hora:h, motivo:motivo }), function(r) {
+  chamarAPIJsonp(adminParams({ action:'corrigirPicagem', modo:'inserir', nome:n, data:d, hora:h, motivo:motivo, idUnico:idCorrUnico }), function(r) {
     if (r && r.ok) {
       preCarregarResumoAdmin_();
       mostrarPopup({ titulo:'Concluído', mensagem:'Picagem inserida.<br><br>Hoje: ' + esc(r.horasHoje) + ' · Semana: ' + esc(r.horasSemana) + ' · Mês: ' + esc(r.horasMes), tipo:'sucesso' });
