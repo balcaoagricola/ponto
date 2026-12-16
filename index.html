@@ -1097,10 +1097,13 @@
       border-color: #e2ad6c;
       color: #78350f;
     }
-    .key:active {
-      transform: translateY(2px) scale(0.965);
+    .key:active,
+    .key.key-flash {
+      transform: translateY(2px) scale(0.95);
       background: #fae0b4;
-      box-shadow: none;
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
     .key.key-action {
       font-size: 0.84rem;
@@ -3763,11 +3766,22 @@ function atualizarDots() {
       ds[i].textContent = '';
     }
   }
-  var st = document.getElementById('pinStatus');
-  if (st && !emProcessamento) {
-    st.textContent = pinAtual.length > 0 ? (pinAtual.length + ' de 4 dígitos') : '';
-    st.style.color = 'var(--text-muted)';
-  }
+}
+
+function _piscarTecla_(d) {
+  try {
+    var btns = document.querySelectorAll('#keypadPonto .key');
+    for (var i = 0; i < btns.length; i++) {
+      if (String(btns[i].textContent || '').trim() === String(d)) {
+        var b = btns[i];
+        b.classList.remove('key-flash');
+        void b.offsetWidth;
+        b.classList.add('key-flash');
+        setTimeout((function(el) { return function() { el.classList.remove('key-flash'); }; })(b), 180);
+        break;
+      }
+    }
+  } catch (e) {}
 }
 function animarErroPin_() {
   var area = document.getElementById('pinDisplayArea');
@@ -3792,6 +3806,7 @@ function tecladoPress(d) {
   }
   vibrarTecla_(15);
   _tocarCliqueTecla_();
+  _piscarTecla_(d);
   pinAtual += d;
   _pinPreviewIdx = pinAtual.length - 1;
   if (_pinPreviewTimer) clearTimeout(_pinPreviewTimer);
