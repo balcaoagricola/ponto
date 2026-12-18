@@ -1921,7 +1921,10 @@
 
     <div id="admin-sub-pedidos" style="display:none;">
       <div class="pedidos-hero">
-        <h2>📩 Pedidos</h2>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <h2 style="margin:0;">📩 Pedidos</h2>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <p>Gestão em tempo real · Aprovar lança automaticamente na folha</p>
         <div class="pedidos-stats">
           <div class="pedidos-stat pendente"><div class="num" id="statPendentes">0</div><div class="lbl">Pendentes</div></div>
