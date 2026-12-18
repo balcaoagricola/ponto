@@ -3740,15 +3740,16 @@ function preencherSelectsNomes(lista) {
   }
   var sCons = document.getElementById('nomeConsultarFolha');
   if (sCons) {
-    var valAntC = sCons.value || 'TODOS';
-    sCons.innerHTML = '<option value="TODOS">Todos os Colaboradores</option>';
+    var valAntC = sCons.value;
+    sCons.innerHTML = '';
     limpos.forEach(function(n){
       var o = document.createElement('option');
       o.value = n;
       o.text = n;
       sCons.appendChild(o);
     });
-    sCons.value = valAntC;
+    if (valAntC && limpos.indexOf(valAntC) !== -1) sCons.value = valAntC;
+    else if (limpos.length > 0) sCons.value = limpos[0];
   }
 }
 
@@ -6048,7 +6049,12 @@ function carregarConsultaFolhaAdmin_() {
   var resBox = document.getElementById('resumoConsultaFolhaAdmin');
   var listBox = document.getElementById('listaConsultaFolhaAdmin');
   if (!listBox) return;
-  var nom = nomEl ? (nomEl.value || 'TODOS') : 'TODOS';
+  var nom = nomEl ? nomEl.value : '';
+  if (!nom) {
+    if (resBox) resBox.innerHTML = '';
+    listBox.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted);">Selecione um colaborador.</div>';
+    return;
+  }
   var mes = mesEl ? mesEl.value : '';
   if (resBox) resBox.innerHTML = '';
   listBox.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-weight:600;">⏳ A carregar registos...</div>';
