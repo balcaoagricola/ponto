@@ -1777,6 +1777,11 @@
           <span class="tile-title">Dashboard em Tempo Real</span>
           <span class="tile-sub">Quem está em turno, férias de hoje e alertas</span>
         </button>
+        <button type="button" class="btn" onclick="abrirSubModulo('consultar'); iniciarConsultaFolhaAdmin_();" style="grid-column:span 2; background:#f0fdf4; border-color:#bbf7d0;">
+          <span class="tile-ico">📋</span>
+          <span class="tile-title" style="color:#166534;">Consultar Folhas de Ponto</span>
+          <span class="tile-sub">Ver horas, picagens e baixas de toda a equipa sem abrir o Sheets</span>
+        </button>
         <button type="button" class="btn tile-amber" onclick="abrirSubModulo('pedidos'); carregarPedidosPendentes();">
           <span class="tile-ico">📩</span>
           <span class="tile-title">Pedidos de Ausência</span>
@@ -1975,6 +1980,26 @@
       <button type="button" class="btn btn-nav-slate" onclick="voltarAoMenuCentralAdmin()">← Menu</button>
     </div>
 
+    <div id="admin-sub-consultar" style="display:none;">
+      <div class="admin-card">
+        <h3>📋 Consultar Folhas de Ponto</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group" style="margin-bottom:8px;">
+            <label for="nomeConsultarFolha">Colaborador</label>
+            <select id="nomeConsultarFolha" class="form-control" onchange="carregarConsultaFolhaAdmin_()"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label for="mesConsultarFolha">Mês</label>
+            <input type="month" id="mesConsultarFolha" class="form-control" onchange="carregarConsultaFolhaAdmin_()">
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="carregarConsultaFolhaAdmin_()" style="margin-top:4px;">🔄 Atualizar Registos</button>
+        <div id="resumoConsultaFolhaAdmin" style="margin-top:14px;"></div>
+        <div id="listaConsultaFolhaAdmin" style="margin-top:12px;"></div>
+      </div>
+      <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()">← Voltar ao Menu</button>
+    </div>
+
     <div id="admin-sub-corrigir" style="display:none;">
       <div class="admin-card">
         <h3>Corrigir Picagem (Art. 202.º CT)</h3>
@@ -2127,7 +2152,7 @@ try { tokenAlertasSessao = String(localStorage.getItem('PONTO_ALERTAS_TOKEN_V1')
 var emProcessamento = false;
 var listaFuncionariosCache = [];
 var mapaFiliaisFuncionarios = {};
-var MODULOS_ADMIN = ['dashboard','pedidos','ausencias','corrigir','notas','pdf','funcionario','editar','remover'];
+var MODULOS_ADMIN = ['dashboard','consultar','pedidos','ausencias','corrigir','notas','pdf','funcionario','editar','remover'];
 var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 var _toastAutoCloseTimer = null;
 var _dashAutoRefreshTimer = null;
@@ -3031,6 +3056,7 @@ var _ACOES_SOMENTE_LEITURA_ = {
 function _obterTimeoutAcaoMs_(action) {
   var a = String(action || '');
   if (a === 'gerarPdf' || a === 'gerarPdfJsonp') return 75000;
+  if (a === 'lancarAusenciaAdmin') return 45000;
   if (a === 'salvarPontoPorPin' || a === 'salvarPonto') return 25000;
   if (_ACOES_SOMENTE_LEITURA_[a] && a !== 'obterResumoHoje' && a !== 'obterPedidos') return 20000;
   return 35000;
@@ -3711,6 +3737,18 @@ function preencherSelectsNomes(lista) {
       sA.appendChild(o);
     });
     if (valAntA) sA.value = valAntA;
+  }
+  var sCons = document.getElementById('nomeConsultarFolha');
+  if (sCons) {
+    var valAntC = sCons.value || 'TODOS';
+    sCons.innerHTML = '<option value="TODOS">Todos os Colaboradores</option>';
+    limpos.forEach(function(n){
+      var o = document.createElement('option');
+      o.value = n;
+      o.text = n;
+      sCons.appendChild(o);
+    });
+    sCons.value = valAntC;
   }
 }
 
@@ -5995,8 +6033,82 @@ function responderPedido(id, decisao) {
   setTimeout(function(){ var el = document.getElementById('inputComentarioPopup'); if (el) el.focus(); }, 150);
 }
 
-function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita, incluirSabado, opcoesRem) {
+function iniciarConsultaFolhaAdmin_() {
+  var mesEl = document.getElementById('mesConsultarFolha');
+  if (mesEl && !mesEl.value) {
+    var hj = new Date();
+    mesEl.value = hj.getFullYear() + '-' + String(hj.getMonth() + 1).padStart(2, '0');
+  }
+  carregarConsultaFolhaAdmin_();
+}
+
+function carregarConsultaFolhaAdmin_() {
+  var nomEl = document.getElementById('nomeConsultarFolha');
+  var mesEl = document.getElementById('mesConsultarFolha');
+  var resBox = document.getElementById('resumoConsultaFolhaAdmin');
+  var listBox = document.getElementById('listaConsultaFolhaAdmin');
+  if (!listBox) return;
+  var nom = nomEl ? (nomEl.value || 'TODOS') : 'TODOS';
+  var mes = mesEl ? mesEl.value : '';
+  if (resBox) resBox.innerHTML = '';
+  listBox.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-weight:600;">⏳ A carregar registos...</div>';
+  chamarAPIJsonp(adminParams({ action: 'consultarFolhaAdmin', nome: nom, mes: mes }), function(r) {
+    if (!r || !r.ok) {
+      listBox.innerHTML = '<div class="smart-alert warn"><div>' + esc((r && r.erro) || 'Erro ao carregar folha.') + '</div></div>';
+      return;
+    }
+    if (resBox && r.resumo) {
+      var rs = r.resumo;
+      resBox.innerHTML =
+        '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px;">' +
+          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Hoje</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.hoje || '00:00') + '</div></div>' +
+          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Semana</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.semana || '00:00') + '</div></div>' +
+          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Mês</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.mes || '00:00') + '</div></div>' +
+          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Férias</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.ferias || '—') + '</div></div>' +
+          (rs.bancoHoras ? '<div><div style="font-size:0.65rem; color:#3730a3; font-weight:700; text-transform:uppercase;">Banco Horas</div><div style="font-weight:800; font-size:0.95rem; color:#3730a3;">' + esc(rs.bancoHoras) + '</div></div>' : '') +
+        '</div>';
+    }
+    var regs = r.registos || [];
+    if (!regs.length) {
+      listBox.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted);">Sem registos neste mês.</div>';
+      return;
+    }
+    var html = '';
+    regs.forEach(function(item) {
+      var ehAus = /baixa|f[eé]ria|falta|compensa/i.test(item.estado || '');
+      var bgCard = ehAus ? '#fffbeb' : '#ffffff';
+      var bdCard = ehAus ? '#fde68a' : 'var(--border)';
+      var picHtml = (item.picagens || []).map(function(p, idx) {
+        if (/^\d{1,2}:\d{2}/.test(p)) {
+          var isEnt = (idx % 2 === 0);
+          return '<span style="display:inline-block; padding:3px 7px; border-radius:6px; font-size:0.78rem; font-weight:700; margin:2px 4px 2px 0; background:' + (isEnt ? '#dcfce7' : '#fee2e2') + '; color:' + (isEnt ? '#166534' : '#991b1b') + ';">' + (isEnt ? '🟢 ' : '🔴 ') + esc(p) + '</span>';
+        }
+        return '<span style="display:inline-block; padding:3px 7px; border-radius:6px; font-size:0.78rem; font-weight:700; margin:2px 4px 2px 0; background:#fef3c7; color:#92400e;">' + esc(p) + '</span>';
+      }).join('');
+      var locHtml = (item.locais && item.locais.length)
+        ? ('<div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">' + esc(Array.from(new Set(item.locais)).join(' · ')) + '</div>')
+        : '';
+      html += '<div style="background:' + bgCard + '; border:1px solid ' + bdCard + '; border-radius:12px; padding:10px 12px; margin-bottom:8px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">' +
+          '<div><b style="font-size:0.88rem;">' + esc(item.data) + '</b> <span style="font-size:0.76rem; color:var(--text-muted);">(' + esc(item.dia) + ')</span>' + (nom === 'TODOS' ? (' · <b style="color:var(--accent-dark);">' + esc(item.nome) + '</b>') : '') + '</div>' +
+          '<div style="font-size:0.82rem; font-weight:800; color:var(--text-main);">⏱️ ' + esc(item.horas || '00:00') + '</div>' +
+        '</div>' +
+        '<div>' + picHtml + '</div>' +
+        locHtml +
+        '<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:5px; font-size:0.74rem; color:var(--text-muted);">' +
+          '<span>Estado: <b>' + esc(item.estado || '—') + '</b>' + (item.escalao && item.escalao !== '—' ? (' · ' + esc(item.escalao)) : '') + '</span>' +
+          (item.saldo ? ('<span style="color:#3730a3; font-weight:700;">Saldo: ' + esc(item.saldo) + (item.credito && item.credito !== '—' ? (' (' + esc(item.credito) + ')') : '') + '</span>') : '') +
+        '</div>' +
+        (item.notas ? ('<div style="font-size:0.74rem; color:#475569; margin-top:4px; background:#f1f5f9; padding:4px 7px; border-radius:6px;">📝 ' + esc(item.notas) + '</div>') : '') +
+      '</div>';
+    });
+    listBox.innerHTML = html;
+  });
+}
+
+function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita, incluirSabado, opcoesRem, idUnicoLanc) {
   var rem = opcoesRem || {};
+  var idUnicoFinal = idUnicoLanc || ('LANC_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
   mostrarPopup({ titulo:'A Processar', mensagem:'A lançar...', tipo:'processando' });
   chamarAPIJsonp(adminParams({
     action:'lancarAusenciaAdmin',
@@ -6008,7 +6120,8 @@ function _executarLancamentoAusencia_(n, t, d1, d2, forcarSobrescrita, incluirSa
     contabilizarHoras: rem.contabilizarHoras ? 'true' : 'false',
     regimeHoras: rem.regimeHoras || '08:00',
     motivoLegal: rem.motivoLegal || '',
-    forcarSobrescrita: forcarSobrescrita ? 'true' : 'false'
+    forcarSobrescrita: forcarSobrescrita ? 'true' : 'false',
+    idUnico: idUnicoFinal
   }), function(r) {
     if (r && r.ok) {
       var msgLanc = 'Registo lançado com sucesso: <b>' + r.count + ' dia(s)</b> na folha de ponto.';
