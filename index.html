@@ -1514,10 +1514,41 @@
     }
 
     @media (min-width: 1024px) {
+      .container {
+        max-width: min(1140px, 95vw);
+        max-height: 96vh;
+      }
       .header h1 {
         font-size: 1.18rem;
         letter-spacing: 0.17em;
       }
+      .menu-admin-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .menu-admin-grid > .tile-emerald,
+      .menu-admin-grid > .tile-consultar-full {
+        grid-column: span 3 !important;
+      }
+    }
+    .consultar-filtros-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .consultar-filtros-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .consultar-filtros-grid > .form-group {
+      min-width: 0;
+      margin-bottom: 6px;
+    }
+    .consultar-filtros-grid .form-control {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
 
     /* ═══ ORIENTAÇÃO HORIZONTAL EM SMARTPHONE / iOS (ALTURA REDUZIDA) ═══ */
@@ -1777,7 +1808,7 @@
           <span class="tile-title">Dashboard em Tempo Real</span>
           <span class="tile-sub">Quem está em turno, férias de hoje e alertas</span>
         </button>
-        <button type="button" class="btn" onclick="abrirSubModulo('consultar'); iniciarConsultaFolhaAdmin_();" style="grid-column:span 2; background:#f0fdf4; border-color:#bbf7d0;">
+        <button type="button" class="btn tile-consultar-full" onclick="abrirSubModulo('consultar'); iniciarConsultaFolhaAdmin_();" style="grid-column:span 2; background:#f0fdf4; border-color:#bbf7d0;">
           <span class="tile-ico">📋</span>
           <span class="tile-title" style="color:#166534;">Consultar Folhas de Ponto</span>
           <span class="tile-sub">Ver horas, picagens e baixas de toda a equipa sem abrir o Sheets</span>
@@ -1982,21 +2013,21 @@
 
     <div id="admin-sub-consultar" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
-          <h3 style="margin:0;">📋 Consultar Folhas de Ponto</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:0.95rem;">📋 Consultar Ponto</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div class="form-group" style="margin-bottom:8px;">
+        <div class="consultar-filtros-grid">
+          <div class="form-group">
             <label for="nomeConsultarFolha">Colaborador</label>
             <select id="nomeConsultarFolha" class="form-control" onchange="carregarConsultaFolhaAdmin_()"></select>
           </div>
-          <div class="form-group" style="margin-bottom:8px;">
+          <div class="form-group">
             <label for="mesConsultarFolha">Mês</label>
             <input type="month" id="mesConsultarFolha" class="form-control" onchange="carregarConsultaFolhaAdmin_()">
           </div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="carregarConsultaFolhaAdmin_()" style="margin-top:4px;">🔄 Atualizar Registos</button>
+        <button type="button" class="btn btn-primary" onclick="carregarConsultaFolhaAdmin_()" style="margin-top:6px;">🔄 Atualizar Registos</button>
         <div id="resumoConsultaFolhaAdmin" style="margin-top:14px;"></div>
         <div id="listaConsultaFolhaAdmin" style="margin-top:12px;"></div>
       </div>
@@ -6068,13 +6099,18 @@ function carregarConsultaFolhaAdmin_() {
     }
     if (resBox && r.resumo) {
       var rs = r.resumo;
+      var vHoje = String(rs.hoje || '00:00').replace(/^.*HOJE:\s*/i, '').trim() || '00:00';
+      var vSem  = String(rs.semana || '00:00').replace(/^.*SEMANA:\s*/i, '').trim() || '00:00';
+      var vMes  = String(rs.mes || '00:00').replace(/^.*MÊS:\s*/i, '').trim() || '00:00';
+      var vFer  = String(rs.ferias || '—').replace(/^.*FÉRIAS.*?:\s*/i, '').trim() || '—';
+      var vBnc  = rs.bancoHoras ? String(rs.bancoHoras).replace(/^.*HORAS A GOZAR:\s*/i, '').trim() : '';
       resBox.innerHTML =
-        '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px;">' +
-          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Hoje</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.hoje || '00:00') + '</div></div>' +
-          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Semana</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.semana || '00:00') + '</div></div>' +
-          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Mês</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.mes || '00:00') + '</div></div>' +
-          '<div><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Férias</div><div style="font-weight:800; font-size:0.95rem;">' + esc(rs.ferias || '—') + '</div></div>' +
-          (rs.bancoHoras ? '<div><div style="font-size:0.65rem; color:#3730a3; font-weight:700; text-transform:uppercase;">Banco Horas</div><div style="font-weight:800; font-size:0.95rem; color:#3730a3;">' + esc(rs.bancoHoras) + '</div></div>' : '') +
+        '<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">' +
+          '<div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:9px 10px;"><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Hoje</div><div style="font-weight:800; font-size:0.95rem; margin-top:2px;">' + esc(vHoje) + '</div></div>' +
+          '<div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:9px 10px;"><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Semana</div><div style="font-weight:800; font-size:0.95rem; margin-top:2px;">' + esc(vSem) + '</div></div>' +
+          '<div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:9px 10px;"><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Mês</div><div style="font-weight:800; font-size:0.95rem; margin-top:2px;">' + esc(vMes) + '</div></div>' +
+          '<div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:9px 10px;"><div style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Férias</div><div style="font-weight:800; font-size:0.95rem; margin-top:2px;">' + esc(vFer) + '</div></div>' +
+          (vBnc ? '<div style="grid-column:span 2; background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; padding:9px 10px;"><div style="font-size:0.65rem; color:#3730a3; font-weight:700; text-transform:uppercase;">Banco de Horas</div><div style="font-weight:800; font-size:0.98rem; color:#3730a3; margin-top:2px;">' + esc(vBnc) + '</div></div>' : '') +
         '</div>';
     }
     var regs = r.registos || [];
