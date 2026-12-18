@@ -529,6 +529,29 @@
       min-width: 0;
       flex-shrink: 0;
     }
+    .sticky-page-header {
+      position: sticky;
+      top: -16px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      margin: -16px -16px 14px -16px;
+      padding: 14px 16px 12px 16px;
+      border-bottom: 1px solid var(--border);
+      border-radius: var(--r-md) var(--r-md) 0 0;
+    }
+    .sticky-page-header-flush {
+      position: sticky;
+      top: -16px;
+      z-index: 20;
+      background: var(--surface);
+      margin: -16px -16px 14px -16px;
+      padding: 14px 16px 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
     .admin-card h3 {
       font-size: 0.72rem;
       margin-bottom: 14px;
@@ -1721,12 +1744,12 @@
   </main>
 
   <section id="section-falta-func" class="content-section" aria-label="Comunicar à Gerência">
-    <div style="margin-bottom:20px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;">
+    <div class="sticky-page-header-flush">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px;">
         <h2 style="font-size:1rem; font-weight:800; margin:0;">Comunicar à Gerência</h2>
         <button type="button" class="btn btn-nav-blue" onclick="voltarAoEcraPrincipal()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
       </div>
-      <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">Submeta os detalhes. A gerência será notificada e responderá por email.</p>
+      <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.4; margin:0;">Submeta os detalhes. A gerência será notificada e responderá por email.</p>
     </div>
     <div class="admin-card">
       <div class="form-group">
@@ -1875,7 +1898,7 @@
 
     <div id="admin-sub-dashboard" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Dashboard · Hoje</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -1924,7 +1947,7 @@
     </div>
 
     <div id="admin-sub-pedidos" style="display:none;">
-      <div class="pedidos-hero">
+      <div class="pedidos-hero sticky-page-header-flush">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <h2 style="margin:0;">📩 Pedidos</h2>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
@@ -1958,7 +1981,7 @@
 
     <div id="admin-sub-ausencias" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Lançar Registo Manual</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2023,7 +2046,7 @@
 
     <div id="admin-sub-consultar" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0; font-size:0.95rem;">📋 Consultar Ponto</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2046,7 +2069,7 @@
 
     <div id="admin-sub-corrigir" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Corrigir Picagem (Art. 202.º CT)</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2071,7 +2094,7 @@
 
     <div id="admin-sub-notas" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Notas da Gerência (Dia)</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2085,7 +2108,7 @@
 
     <div id="admin-sub-pdf" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Exportar PDF</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2108,7 +2131,7 @@
 
     <div id="admin-sub-funcionario" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Adicionar Colaborador</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2135,7 +2158,7 @@
 
     <div id="admin-sub-editar" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0;">Editar Colaborador</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
@@ -2166,7 +2189,7 @@
 
     <div id="admin-sub-remover" style="display:none;">
       <div class="admin-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div class="sticky-page-header">
           <h3 style="margin:0; color:var(--danger);">Inativar Colaborador</h3>
           <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
         </div>
