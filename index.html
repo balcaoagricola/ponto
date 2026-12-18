@@ -1877,6 +1877,7 @@
           <div class="dash-header-tools">
             <button type="button" class="dash-notif-btn" id="btnAtivarAlertasDash" onclick="alternarAlertasBrowser_()" title="Receber alertas de novas picagens e pedidos">🔔 Alertas</button>
             <span class="dash-sync-pill" id="dashSyncPill">A atualizar...</span>
+            <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:5px 10px; font-size:0.74rem; margin:0; white-space:nowrap;">← Voltar</button>
           </div>
         </h3>
         <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;" id="dashboardData">A carregar...</p>
@@ -1954,7 +1955,10 @@
 
     <div id="admin-sub-ausencias" style="display:none;">
       <div class="admin-card">
-        <h3>Lançar Registo Manual</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Lançar Registo Manual</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeFuncionarioFolga">Colaborador</label><select id="nomeFuncionarioFolga" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',true);"></select></div>
         <div class="form-group"><label for="tipoAusencia">Motivo</label>
           <select id="tipoAusencia" class="form-control" onchange="atualizarPreviewDiasAusencia_('tipoAusencia','dataFolgaInicio','dataFolgaFim','previewDiasAdmin','wrapSabadoAdmin','chkSabadoAdmin',false);">
@@ -2039,7 +2043,10 @@
 
     <div id="admin-sub-corrigir" style="display:none;">
       <div class="admin-card">
-        <h3>Corrigir Picagem (Art. 202.º CT)</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Corrigir Picagem (Art. 202.º CT)</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeCorrigir">Colaborador</label><select id="nomeCorrigir" class="form-control" onchange="carregarPicagensDiaCorrecao()"></select></div>
         <div class="form-group"><label for="dataCorrigir">Data</label><input type="date" id="dataCorrigir" class="form-control" onchange="carregarPicagensDiaCorrecao()"></div>
         <div class="form-group"><label for="modoCorrigir">Operação</label>
@@ -2061,7 +2068,10 @@
 
     <div id="admin-sub-notas" style="display:none;">
       <div class="admin-card">
-        <h3>Notas da Gerência (Dia)</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Notas da Gerência (Dia)</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeNotaDia">Colaborador</label><select id="nomeNotaDia" class="form-control" onchange="carregarNotaDiaAdmin()"></select></div>
         <div class="form-group"><label for="dataNotaDia">Data</label><input type="date" id="dataNotaDia" class="form-control" onchange="carregarNotaDiaAdmin()"></div>
         <div class="form-group"><label for="textoNotaDia">Nota do Dia</label><textarea id="textoNotaDia" class="form-control" rows="4" placeholder="Escreva aqui o que aconteceu neste dia para não esquecer..."></textarea></div>
@@ -2072,7 +2082,10 @@
 
     <div id="admin-sub-pdf" style="display:none;">
       <div class="admin-card">
-        <h3>Exportar PDF</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Exportar PDF</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="selecaoFuncionario">Colaborador</label><select id="selecaoFuncionario" class="form-control"></select></div>
         <div class="date-presets">
           <button type="button" class="date-preset-btn" onclick="definirPeriodoPdf_('mesAtual')">📅 Mês Atual</button>
@@ -2092,7 +2105,10 @@
 
     <div id="admin-sub-funcionario" style="display:none;">
       <div class="admin-card">
-        <h3>Adicionar Colaborador</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Adicionar Colaborador</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeNovo">Nome e Apelido <span class="campo-obrigatorio">*</span></label><input type="text" id="nomeNovo" class="form-control" placeholder="Ex.: João Silva"></div>
         <div class="form-group"><label for="pinNovo">PIN (4 dígitos) <span class="campo-obrigatorio">*</span></label><input type="text" id="pinNovo" class="form-control" maxlength="4" inputmode="numeric" placeholder="Ex.: 0045"></div>
         <div class="form-group"><label for="filialNovo">Filial</label><select id="filialNovo" class="form-control"><option value="PATAIAS">Pataias</option><option value="GARCIA">Garcia</option></select></div>
@@ -2116,7 +2132,10 @@
 
     <div id="admin-sub-editar" style="display:none;">
       <div class="admin-card">
-        <h3>Editar Colaborador</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0;">Editar Colaborador</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeEditar">Colaborador <span class="campo-obrigatorio">*</span></label><select id="nomeEditar" class="form-control" onchange="carregarDadosEditarFuncionario()"></select></div>
         <div id="editarColabStatus" style="display:none; margin:-4px 0 12px; font-size:0.8rem; font-weight:700; color:var(--text-muted);"></div>
         <div id="camposEditarColab" style="display:none;">
@@ -2144,7 +2163,10 @@
 
     <div id="admin-sub-remover" style="display:none;">
       <div class="admin-card">
-        <h3 style="color:var(--danger);">Inativar Colaborador</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0; color:var(--danger);">Inativar Colaborador</h3>
+          <button type="button" class="btn btn-nav-blue" onclick="voltarAoMenuCentralAdmin()" style="width:auto; padding:6px 12px; font-size:0.78rem; margin:0; white-space:nowrap;">← Voltar</button>
+        </div>
         <div class="form-group"><label for="nomeRemover">Colaborador</label><select id="nomeRemover" class="form-control"></select></div>
         <button type="button" class="btn btn-danger" onclick="submeterRemocaoFuncionario()">Confirmar</button>
       </div>
